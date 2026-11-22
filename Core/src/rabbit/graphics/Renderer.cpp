@@ -766,9 +766,9 @@ namespace RB::Graphics
             present_data.texOffset          = Math::Float2(rect.left, rect.top);
             present_data.linearUpscale      = window->IsVirtualResolutionLinearUpscale();
             
-            context->graphicsInterface->SetConstantShaderData(Shader::PresentGlobals_PresentCB, &present_data, sizeof(Shader::PresentCB));
+            context->graphicsInterface->SetConstantShaderData(Shader::kPresentGlobals_PresentCB, &present_data, sizeof(Shader::PresentCB));
             
-            context->graphicsInterface->SetShaderResourceInput(Shader::PsPresent_Tex, view_context.finalColorTarget.get());
+            context->graphicsInterface->SetShaderResourceInput(Shader::kPsPresent_Tex, view_context.finalColorTarget.get());
             context->graphicsInterface->PushRenderTarget(back_buffer, 0);
             
             if (window->IsSemiTransparent())

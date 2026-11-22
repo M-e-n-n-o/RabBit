@@ -95,6 +95,7 @@
 #include "rabbit/graphics/GpuTimer.h"
 
 #include "rabbit/graphics/passes/GBuffer.h"
+#include "rabbit/graphics/passes/Forward.h"
 #include "rabbit/graphics/passes/SkinningPass.h"
 #include "rabbit/graphics/passes/CascadedShadow.h"
 #include "rabbit/graphics/passes/DeferredLighting.h"

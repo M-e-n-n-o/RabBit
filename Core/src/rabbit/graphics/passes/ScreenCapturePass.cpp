@@ -36,7 +36,7 @@ namespace RB::Graphics
                     .format = RenderResourceFormat::RGBA32_FLOAT,
                     .type = RenderResourcePassType::Tex2D,
                     .typeDesc = { kRTSize_Full, kRTSize_Full, 1 },
-                    .flags = kRTFlag_AllowRenderTarget
+                    .flags = kRTFlag_None
                 }
             },
 

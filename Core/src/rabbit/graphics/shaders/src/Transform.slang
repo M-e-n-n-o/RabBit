@@ -114,3 +114,21 @@ public float LinearizeDepth(float depth)
     float2 nf = ExtractNearFar(reversed_z);
     return LinearizeDepth(depth, nf.x, nf.y, reversed_z);
 }
+
+// --------------------------------------------------------------
+public float3 TransformTangentToWorldNormal(float3 tangent_normal, float3 normal, float2 uv, float3 world_pos)
+{
+    float3 posDx = ddx(world_pos);
+    float3 posDy = ddy(world_pos);
+    float2 uvDx = ddx(uv);
+    float2 uvDy = ddy(uv);
+
+    float f = 1.0 / (uvDx.x * uvDy.y - uvDy.x * uvDx.y);
+    float3 tangent = f * (uvDy.y * posDx - uvDx.y * posDy);
+    tangent = normalize(tangent - normal * dot(normal, tangent)); // Orthogonalize
+    float3 bitangent = cross(normal, tangent);
+
+    float3 normal_mapped = tangent_normal * 2.0f - 1.0f;
+    float3x3 TBN = float3x3(tangent, bitangent, normal);
+    return normalize(mul(TBN, normal_mapped));
+}

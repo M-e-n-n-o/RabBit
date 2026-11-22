@@ -67,9 +67,9 @@ namespace RB::Graphics
         cb.contrast         = m_Settings.contrast;
         cb.isHDR            = false;                // Make this a window setting/check the output texture format
 
-        i.ri->SetConstantShaderData(ToneMapGlobals_ToneMapCB, &cb, sizeof(Shader::ToneMapCB));
+        i.ri->SetConstantShaderData(kToneMapGlobals_ToneMapCB, &cb, sizeof(Shader::ToneMapCB));
 
-        i.ri->SetRandomReadWriteInput(CsToneMap_Output, i.outputRes[0]);
+        i.ri->SetRandomReadWriteInput(kCsToneMap_Output, i.outputRes[0]);
 
         i.ri->Dispatch(ALIGN_8(i.viewContext->viewport.width) / 8, ALIGN_8(i.viewContext->viewport.height) / 8, 1);
     }

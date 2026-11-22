@@ -1,0 +1,69 @@
+module GeometryShared;
+import Common;
+import Transform;
+
+public struct VI_ModelGeometry
+{
+    public float3 position : POSITION;
+    public float3 normal   : NORMAL;
+    public float2 uv       : TEXCOORD0;
+};
+
+public struct PI_ModelGeometry
+{
+    public float4 position : SV_POSITION;
+    public float3 normal   : NORMAL;
+    public float2 uv       : TEXCOORD0;
+    public float3 worldPos : TEXCOORD1;
+};
+
+public struct ModelTextures
+{
+    public Texture2D<float4>.Handle albedo;
+    public Texture2D<float3>.Handle normal;
+};
+
+public struct ModelSurface
+{
+    public float4 albedo;
+    public float3 normal;
+};
+
+ConstantBuffer<ModelCB> g_ModelCB;
+
+// --------------------------------------------------------------
+public PI_ModelGeometry TransformModelVertex(VI_ModelGeometry input)
+{
+    float3 world_pos = TransformLocalToWorld(input.position, g_ModelCB.localToWorldMat);
+    float3 view_pos  = TransformWorldToView(world_pos);
+    float4 clip_pos  = TransformViewToClip(view_pos);
+
+    PI_ModelGeometry output;
+    output.position = clip_pos;
+    output.normal   = normalize(mul((float3x3)g_ModelCB.localToWorldMat, input.normal));
+    output.uv       = input.uv;
+    output.worldPos = world_pos;
+
+    return output;
+}
+
+// --------------------------------------------------------------
+public ModelSurface SampleModelSurface(PI_ModelGeometry input, ModelTextures tex)
+{
+    ModelSurface surface;
+    surface.albedo = tex.albedo.Sample(g_WrapAnisoSampler, input.uv);
+
+    if (surface.albedo.a < g_ModelCB.cutoutThreshold)
+    {
+        discard;
+    }
+
+    surface.normal = normalize(input.normal);
+    if (g_ModelCB.hasNormalMap != 0)
+    {
+        float3 normal_map = tex.normal.Sample(g_WrapAnisoSampler, input.uv);
+        surface.normal = TransformTangentToWorldNormal(normal_map, surface.normal, input.uv, input.worldPos);
+    }
+
+    return surface;
+}

@@ -120,7 +120,7 @@ void Compiler::CompileFiles(std::vector<std::string> source_dirs)
             { CompilerOptionName::WarningsAsErrors,         CompilerOptionValue{.kind = CompilerOptionValueKind::String,    .stringValue0   = "all"                             }},
             { CompilerOptionName::PreserveParameters,       CompilerOptionValue{.kind = CompilerOptionValueKind::Int,       .intValue0      = true                              }},
             //{ CompilerOptionName::ForceDXLayout,            CompilerOptionValue{.kind = CompilerOptionValueKind::Int,       .intValue0      = true                              }},
-#if RB_CONFIG_DEBUG
+#ifndef NDEBUG
             { CompilerOptionName::DebugInformation,         CompilerOptionValue{.kind = CompilerOptionValueKind::Int,       .intValue0      = SLANG_DEBUG_INFO_LEVEL_MAXIMAL    }},
             { CompilerOptionName::DebugInformationFormat,   CompilerOptionValue{.kind = CompilerOptionValueKind::Int,       .intValue0      = SLANG_DEBUG_INFO_FORMAT_PDB       }},
             { CompilerOptionName::Optimization,             CompilerOptionValue{.kind = CompilerOptionValueKind::Int,       .intValue0      = SLANG_OPTIMIZATION_LEVEL_NONE     }},

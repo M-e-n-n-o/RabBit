@@ -91,7 +91,7 @@ namespace RB::Graphics
         RenderResource* edges_tex  = i.workingRes[0];
         RenderResource* blend_tex  = i.workingRes[1];
 
-        i.viewContext->SetFrameConstants(SMAAGlobals_FC, i.ri);
+        i.viewContext->SetFrameConstants(kSMAAGlobals_FC, i.ri);
 
         i.ri->SetBlendMode(BlendMode::None);
         i.ri->SetCullMode(CullMode::Back);
@@ -102,7 +102,7 @@ namespace RB::Graphics
             i.ri->SetVertexShader(VS_SmaaEdgeDetection);
             i.ri->SetPixelShader(PS_SmaaEdgeDetection);
 
-            i.ri->SetShaderResourceInput(PsSmaaEdgeDetection_ColorTex, input_tex);
+            i.ri->SetShaderResourceInput(kPsSmaaEdgeDetection_ColorTex, input_tex);
             i.ri->PushRenderTarget(edges_tex);
 
             i.ri->SetVertexBuffer(g_FullscreenTriangle.get());
@@ -117,9 +117,9 @@ namespace RB::Graphics
             i.ri->SetVertexShader(VS_SmaaBlendWeight);
             i.ri->SetPixelShader(PS_SmaaBlendWeight);
 
-            i.ri->SetShaderResourceInput(PsSmaaBlendWeight_EdgesTex, edges_tex);
-            i.ri->SetShaderResourceInput(PsSmaaBlendWeight_AreaTex, m_AreaTex.get());
-            i.ri->SetShaderResourceInput(PsSmaaBlendWeight_SearchTex, m_SearchTex.get());
+            i.ri->SetShaderResourceInput(kPsSmaaBlendWeight_EdgesTex, edges_tex);
+            i.ri->SetShaderResourceInput(kPsSmaaBlendWeight_AreaTex, m_AreaTex.get());
+            i.ri->SetShaderResourceInput(kPsSmaaBlendWeight_SearchTex, m_SearchTex.get());
             i.ri->PushRenderTarget(blend_tex);
 
             i.ri->SetVertexBuffer(g_FullscreenTriangle.get());
@@ -134,8 +134,8 @@ namespace RB::Graphics
             i.ri->SetVertexShader(VS_SmaaNeighborBlending);
             i.ri->SetPixelShader(PS_SmaaNeighborBlending);
 
-            i.ri->SetShaderResourceInput(PsSmaaNeighborBlending_ColorTex, input_tex);
-            i.ri->SetShaderResourceInput(PsSmaaNeighborBlending_BlendTex, blend_tex);
+            i.ri->SetShaderResourceInput(kPsSmaaNeighborBlending_ColorTex, input_tex);
+            i.ri->SetShaderResourceInput(kPsSmaaNeighborBlending_BlendTex, blend_tex);
             i.ri->PushRenderTarget(output_tex);
 
             i.ri->SetVertexBuffer(g_FullscreenTriangle.get());

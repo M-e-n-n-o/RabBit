@@ -55,7 +55,7 @@ PB struct DirectionalLight
     PB float  pad1;
 };
 
-PB struct GBufferCB
+PB struct ModelCB
 {
     PB float4x4 localToWorldMat;    // View matrix
     PB uint     hasNormalMap;

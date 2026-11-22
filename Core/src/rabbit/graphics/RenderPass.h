@@ -22,6 +22,7 @@ namespace RB::Graphics
         CascadedShadow,
         Skinning,
         DeferredLighting,
+        Forward,
         Overlay2D,
         Smaa,
         ToneMapping,
@@ -44,7 +45,7 @@ namespace RB::Graphics
     {
         kRTFlag_None                        = 0,
         kRTFlag_CustomSized                 = (1 << 0), // Are the width & height properties using custom sizes?
-        kRTFlag_AllowRenderTarget           = (1 << 1), // Will not be used as a RenderTarget?
+        kRTFlag_AllowRenderTarget           = (1 << 1), // Will be used as a RenderTarget?
         kRTFlag_AllowRandomReadWrites       = (1 << 2), // Is UAV allowed?
         kRTFlag_DenyAliasing                = (1 << 3), // Makes sure this resource is not shared between passes (likely contains history data)
         kRTFlag_ClearBeforeGraph            = (1 << 4)  // Clears the resource to 0 before it enters the first RenderPass

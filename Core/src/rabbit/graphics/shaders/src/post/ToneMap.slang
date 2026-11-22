@@ -89,9 +89,8 @@ void ToneMap(uint2 screen_coord : SV_DispatchThreadID, uniform Handles handles)
 {
     float4 color = handles.output[screen_coord];
 
-    // Blend with clear color
     float4 blended;
-    blended.rgb = lerp(g_ToneMapCB.clearColor.rgb, color.rgb, color.a);
+    blended.rgb = color.rgb + g_ToneMapCB.clearColor.rgb * (1.0f - color.a);
     blended.a   = color.a + g_ToneMapCB.clearColor.a * (1.0f - color.a);
 
     float3 tonemapped = ApplyOpenDRT(blended.rgb, g_ToneMapCB.isHDR != 0, g_ToneMapCB.peakLuminance, g_ToneMapCB.brightnessValue, g_ToneMapCB.contrast, g_ToneMapCB.gammaValue);

@@ -113,18 +113,8 @@ namespace RB::Graphics
                     int32_t id = m_RenderFlow[i].outputIDs[j];
                     if (id != VIEWCONTEXT_OUTPUT_ID && id != -1)
                     {
-                        bool is_pass_through = false;
-                        for (int param_id = 0; param_id < MAX_INOUT_RESOURCES_PER_RENDERPASS; ++param_id)
-                        {
-                            if (m_RenderFlow[i].parameterIDs[param_id] == id)
-                            {
-                                // Pass through in-outputs should not be disabled
-                                is_pass_through = true;
-                                break;
-                            }
-                        }
-
-                        if (!is_pass_through)
+                        // Passthrough resources should not be disabled
+                        if ((m_RenderFlow[i].outputIsPassThrough & (1 << j)) == 0)
                         {
                             disabled_inputs[disabled_idx] = id;
                             disabled_idx++;
@@ -212,6 +202,12 @@ namespace RB::Graphics
         if (m_FinalPassType == RenderPassType::None)
         {
             RB_ASSERT_ALWAYS(LOGTAG_GRAPHICS, "The final pass of the RenderGraph is not properly set yet");
+            return nullptr;
+        }
+
+        if (m_Passes.empty())
+        {
+            RB_ASSERT_ALWAYS(LOGTAG_GRAPHICS, "The RenderGraph has no passes (was it already built before but not reset?)");
             return nullptr;
         }
 
@@ -369,6 +365,7 @@ namespace RB::Graphics
 
             RenderGraph::FlowNode node = {};
             node.passID = (uint32_t)pass_ptr->first;
+            node.outputIsPassThrough = 0;
 
             ResourceID parameter_ids[MAX_INOUT_RESOURCES_PER_RENDERPASS];
             ResourceID working_ids[MAX_WORKING_RESOURCES_PER_RENDERPASS];
@@ -382,9 +379,17 @@ namespace RB::Graphics
 
             usedPerspectives |= (1 << config.viewerPerspective);
 
+            // Save which output resources were originally meant as pass through.
+            // This so they can not be disabled when the pass does not output anything.
+            for (int i = 0; i < _countof(config.dependencies); i++)
+            {
+                if (config.dependencies[i].outputTextureIndex >= 0)
+                    node.outputIsPassThrough |= (1 << i);
+            }
+
             auto conn_it = m_Connections.find(pass_type);
 
-            // Figure out which outputs are aliased to a dependency that has an incoming link —
+            // Figure out which outputs are aliased to a dependency that has an incoming link â€”
             // those outputs should inherit the producer's resource instead of allocating a new one.
             UnorderedMap<uint32_t, ResourceID> output_from_linked_dependency;
             if (conn_it != m_Connections.end())
@@ -425,7 +430,7 @@ namespace RB::Graphics
                 if (config.outputResources[i].flags == UINT32_MAX)
                     break; // No more output textures
 
-                // This output is aliased to a dependency that's linked to a producer — reuse that
+                // This output is aliased to a dependency that's linked to a producer â€” reuse that
                 // resource directly instead of scheduling a new one (true in-place pass-through).
                 auto linked_itr = output_from_linked_dependency.find(i);
                 if (linked_itr != output_from_linked_dependency.end())
@@ -522,7 +527,7 @@ namespace RB::Graphics
         graph->m_RenderFlow            = render_flow;
         graph->m_ViewerPerspectives    = usedPerspectives;
 
-        // Remove unused passes
+        // The used passes are now owned by the graph, delete the unused ones
         for (auto itr = m_Passes.begin(); itr != m_Passes.end(); ++itr)
         {
             if (used_passes.find((uint32_t)itr->first) == used_passes.end())

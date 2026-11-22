@@ -62,6 +62,7 @@ RB::Application* RB::CreateApplication(int argc, char** argv)
             .AddPass<RayMarcherPass>        (RenderPassType::Custom0,           RayMarcherSettings{})
             .AddPass<CascadedShadowPass>    (RenderPassType::CascadedShadow,    RenderPassSettings{})
             .AddPass<DeferredLightingPass>  (RenderPassType::DeferredLighting,  RenderPassSettings{})
+            .AddPass<ForwardPass>           (RenderPassType::Forward,           ForwardSettings{true})
             .AddPass<ToneMappingPass>       (RenderPassType::ToneMapping,       ToneMappingSettings{})
             .AddPass<Overlay2DPass>         (RenderPassType::Overlay2D,         RenderPassSettings{})
             .AddPass<SmaaPass>              (RenderPassType::Smaa,              RenderPassSettings{})
@@ -74,6 +75,9 @@ RB::Application* RB::CreateApplication(int argc, char** argv)
                                         0u,                0u,
                                         1u,                1u)
 
+            .AddLink(RenderPassType::GBuffer,           RenderPassType::Forward,
+                                        2u,                1u)
+
             //.AddLink(RenderPassType::Custom0,           RenderPassType::DeferredLighting,
             //                            0u,                0u,
             //                            1u,                1u)
@@ -81,7 +85,13 @@ RB::Application* RB::CreateApplication(int argc, char** argv)
             .AddLink(RenderPassType::CascadedShadow,    RenderPassType::DeferredLighting,
                                         0u,                2u)
 
-            .AddLink(RenderPassType::DeferredLighting,  RenderPassType::ToneMapping,
+            .AddLink(RenderPassType::CascadedShadow,    RenderPassType::Forward,
+                                        0u,                2u)
+
+            .AddLink(RenderPassType::DeferredLighting,  RenderPassType::Forward,
+                                        0u,                0u)
+
+            .AddLink(RenderPassType::Forward,           RenderPassType::ToneMapping,
                                         0u,                0u)
 
             .AddLink(RenderPassType::ToneMapping,       RenderPassType::Overlay2D,

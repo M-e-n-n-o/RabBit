@@ -304,7 +304,7 @@ namespace RB::Graphics
             in.ri->SetVertexShader(VS_Simple2D);
             in.ri->SetPixelShader(PS_Simple2D);
 
-            in.ri->SetConstantShaderData(SimpleGlobals_CustomMatrix, &frustum.GetViewToClipMatrix(), sizeof(Math::Float4x4));
+            in.ri->SetConstantShaderData(kSimpleGlobals_CustomMatrix, &frustum.GetViewToClipMatrix(), sizeof(Math::Float4x4));
 
             Viewport vp;
             vp.left   = 0;
@@ -335,7 +335,7 @@ namespace RB::Graphics
             in.ri->SetPixelShader(PS_Font2D);
             in.ri->SetScissor(text.scissor);
 
-            in.ri->SetConstantShaderData(FontGlobals_Projection, &frustum.GetViewToClipMatrix(), sizeof(Math::Float4x4));
+            in.ri->SetConstantShaderData(kFontGlobals_Projection, &frustum.GetViewToClipMatrix(), sizeof(Math::Float4x4));
 
             uint32_t vertex_size = sizeof(float) * 4;
             uint32_t data_size = vertex_size * text.vertexCount;
@@ -354,7 +354,7 @@ namespace RB::Graphics
             auto vb = VertexBuffer::Create("Text Element", TopologyType::TriangleList, vertex_data, vertex_size, data_size, true);
             in.ri->SetVertexBuffer(vb.get());
 
-            in.ri->SetShaderResourceInput(PsFont2D_Tex, text.fontTex.get());
+            in.ri->SetShaderResourceInput(kPsFont2D_Tex, text.fontTex.get());
 
             in.ri->Draw();
         };

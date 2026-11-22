@@ -82,10 +82,10 @@ void RayMarcherPass::Render(RenderPassInput& in)
     {
         in.ri->SetComputeShader(CS_RayMarching);
 
-        in.viewContext->SetFrameConstants(RayMarcherGlobals_FC, in.ri);
+        in.viewContext->SetFrameConstants(kRayMarcherGlobals_FC, in.ri);
 
-        in.ri->SetRandomReadWriteInput(CsRayMarching_Gbuf0, in.outputRes[0]);
-        in.ri->SetRandomReadWriteInput(CsRayMarching_Gbuf1, in.outputRes[1]);
+        in.ri->SetRandomReadWriteInput(kCsRayMarching_Gbuf0, in.outputRes[0]);
+        in.ri->SetRandomReadWriteInput(kCsRayMarching_Gbuf1, in.outputRes[1]);
 
         in.ri->Dispatch(ALIGN_8(in.viewContext->viewport.width) / 8, ALIGN_8(in.viewContext->viewport.height) / 8, 1);
     }

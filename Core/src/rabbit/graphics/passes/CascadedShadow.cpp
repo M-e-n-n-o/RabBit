@@ -103,11 +103,14 @@ namespace RB::Graphics
         {
             const auto* renderable = viewable_entry.component;
 
+            Material* mat;
             Mesh::VertexPack vp;
             Shared<VertexBuffer> prim = nullptr;
             if (viewable_entry.type == ViewableEntryType::Mesh)
             {
-                const auto* mesh = ((MeshRenderable*)renderable)->GetMesh();
+                const auto* mesh_renderable = (MeshRenderable*)renderable;
+                const auto* mesh = mesh_renderable->GetMesh();
+                mat = mesh_renderable->GetMaterial();
                 vp = mesh->GetVertexPack();
                 prim = vp.primaryBuffer;
             }
@@ -115,10 +118,16 @@ namespace RB::Graphics
             {
                 const auto* mesh_renderable = (SkinnedMeshRenderable*)renderable;
                 const auto* mesh = mesh_renderable->GetMesh();
+                mat = mesh_renderable->GetMaterial();
                 vp = mesh->GetVertexPack();
                 prim = view_context->scheduledSkinning ? mesh_renderable->GetSkinnedPrimaryBuffer() : vp.primaryBuffer;;
             }
 
+            if (mat->GetCompositionMode() == CompositionMode::Blended)
+            {
+                // Shadows for blended objects is currently not supported
+                continue;
+            }
 
             if (!prim || !prim->ContentsReady() ||
                 (vp.indexBuffer && !vp.indexBuffer->ContentsReady()))
@@ -173,7 +182,7 @@ namespace RB::Graphics
             in.ri->SetDepthStencil(csm);
 
             // Use the custom frustum
-            in.viewContext->SetFrameConstants(Shader::SimpleGlobals_FC, in.ri, in.viewContext->viewport, entry->frustums[slice]);
+            in.viewContext->SetFrameConstants(Shader::kSimpleGlobals_FC, in.ri, in.viewContext->viewport, entry->frustums[slice]);
 
             for (int i = 0; i < entry->entryCount; ++i)
             {
@@ -191,7 +200,7 @@ namespace RB::Graphics
                     in.ri->SetIndexBuffer(model_entry.ib.get());
                 }
 
-                in.ri->SetConstantShaderData(Shader::SimpleGlobals_CustomMatrix, &model_entry.modelMatrix, sizeof(model_entry.modelMatrix));
+                in.ri->SetConstantShaderData(Shader::kSimpleGlobals_CustomMatrix, &model_entry.modelMatrix, sizeof(model_entry.modelMatrix));
 
                 in.ri->Draw();
             }

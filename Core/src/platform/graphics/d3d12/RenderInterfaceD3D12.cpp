@@ -546,7 +546,7 @@ namespace RB::Graphics::D3D12
             desc.AlphaToCoverageEnable = false;
             desc.IndependentBlendEnable = false;
 
-            D3D12_RENDER_TARGET_BLEND_DESC rt_desc;
+            D3D12_RENDER_TARGET_BLEND_DESC rt_desc = {};
             rt_desc.BlendEnable             = true;
             rt_desc.LogicOpEnable           = false;
             rt_desc.SrcBlend                = D3D12_BLEND_SRC_ALPHA;
@@ -1131,13 +1131,18 @@ namespace RB::Graphics::D3D12
 
             // Set the bindless SRV/UAV slots in the root constants
             uint32_t values_to_set = 0;
-            uint32_t* descriptor_handle_values = ALLOC_STACKC(uint32_t, _countof(m_RenderState.vertexResourceHandles) * 2);
-            for (int i = 0; i < _countof(m_RenderState.vertexResourceHandles); i++)
+
+            uint32_t size = sizeof(uint32_t) * _countof(m_RenderState.vertexResourceHandles) * 2;
+            uint32_t* descriptor_handle_values = (uint32_t*)ALLOC_STACK(size);
+            memset(descriptor_handle_values, 0, size);
+
+            for (int slot = 0; slot < _countof(m_RenderState.vertexResourceHandles); slot++)
             {
-                if (handles[i].isValid())
+                if (handles[slot].isValid())
                 {
-                    descriptor_handle_values[values_to_set++] = handles[i].heapIndex;   // Resource heap index
-                    descriptor_handle_values[values_to_set++] = 0;                      // Sampler heap index (for Sampler2D)
+                    descriptor_handle_values[slot * 2]     = handles[slot].heapIndex;  // Resource heap index
+                    descriptor_handle_values[slot * 2 + 1] = 0;                        // Sampler heap index (for Sampler2D)
+                    values_to_set = (slot + 1) * 2;
                 }
             }
             if (values_to_set > 0)

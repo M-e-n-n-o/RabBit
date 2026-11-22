@@ -135,15 +135,15 @@ namespace RB::Graphics
             const SkinningEntry::ModelEntry& model_entry = entry->entries[i];
 
             uint32_t vertex_count = model_entry.positionIn->GetVertexElementCount();
-            in.ri->SetConstantShaderData(SkinningGlobals_VertexCount, &vertex_count, sizeof(uint32_t));
+            in.ri->SetConstantShaderData(kSkinningGlobals_VertexCount, &vertex_count, sizeof(uint32_t));
 
-            in.ri->SetShaderResourceInput(CsApplySkinning_InPositions,  model_entry.positionIn.get());
-            in.ri->SetShaderResourceInput(CsApplySkinning_InSecondary,  model_entry.secondaryIn.get());
-            in.ri->SetShaderResourceInput(CsApplySkinning_InSkinVerts,  model_entry.boneWeightIn.get());
-            in.ri->SetShaderResourceInput(CsApplySkinning_BoneMatrices, model_entry.boneMatrixIn.get());
+            in.ri->SetShaderResourceInput(kCsApplySkinning_InPositions,  model_entry.positionIn.get());
+            in.ri->SetShaderResourceInput(kCsApplySkinning_InSecondary,  model_entry.secondaryIn.get());
+            in.ri->SetShaderResourceInput(kCsApplySkinning_InSkinVerts,  model_entry.boneWeightIn.get());
+            in.ri->SetShaderResourceInput(kCsApplySkinning_BoneMatrices, model_entry.boneMatrixIn.get());
 
-            in.ri->SetRandomReadWriteInput(CsApplySkinning_OutPositions, model_entry.positionOut.get());
-            in.ri->SetRandomReadWriteInput(CsApplySkinning_OutSecondary, model_entry.secondaryOut.get());
+            in.ri->SetRandomReadWriteInput(kCsApplySkinning_OutPositions, model_entry.positionOut.get());
+            in.ri->SetRandomReadWriteInput(kCsApplySkinning_OutSecondary, model_entry.secondaryOut.get());
 
             in.ri->Dispatch(Math::Ceil(vertex_count / 64.0f), 1, 1);
         }

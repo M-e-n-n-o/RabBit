@@ -104,7 +104,7 @@ void ShaderWriter::WriteOutShaders(const char* defines_folder, const char* bin_f
 			if (std::strstr(final_name.c_str(), "g_"))
 				final_name.erase(0, 2);
 
-			defines_output.append("\t\t");
+			defines_output.append("\t\tk");
 			defines_output.append(module_params.first.c_str());
 			defines_output.append("Globals_");
 			defines_output.append(final_name);
@@ -159,7 +159,7 @@ void ShaderWriter::WriteOutShaders(const char* defines_folder, const char* bin_f
 		{
 			const EntryParameter& par = shader.entryPointParameters[i];
 
-			defines_output.append("\t\t");
+			defines_output.append("\t\tk");
 			AddShaderPrefix(defines_output, shader.stage, false);
 			defines_output.append(shader.entryName);
 			defines_output.append("_");

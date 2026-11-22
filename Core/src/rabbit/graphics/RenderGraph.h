@@ -41,6 +41,9 @@ namespace RB::Graphics
             ResourceID  parameterIDs[MAX_INOUT_RESOURCES_PER_RENDERPASS]; // -1 means not valid
             ResourceID  workingIDs[MAX_WORKING_RESOURCES_PER_RENDERPASS];
             ResourceID  outputIDs[MAX_INOUT_RESOURCES_PER_RENDERPASS];
+
+            // Mask for each outputID if it was originally marked as a passthrough resource
+            uint8_t     outputIsPassThrough;
         };
 
         uint32_t                             m_ID;

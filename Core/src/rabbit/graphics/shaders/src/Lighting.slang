@@ -1,4 +1,5 @@
 module Lighting;
+import Common;
 
 static const float PI = 3.14159265358979323846f;
 
@@ -137,4 +138,106 @@ public void GetDisneyBRDF(in float3 N,
     float clearcoat = clearcoat_strength * 0.25f * Dr * Fr * Gr;
 
     specular += clearcoat * NdotL * light_color;
+}
+
+// Shadow Sampling
+// ---------------------------------------------------------------
+
+public float SampleShadowPCF5X5(Texture2DArray<float>.Handle shadow_slices, float2 uv, float depth, float slice, float bias)
+{
+    float width, height, elements;
+    shadow_slices.GetDimensions(width, height, elements);
+    float2 texel_size = 1.0f / float2(width, height);
+
+    // 5x5 kernel around UV
+    float sum = 0.0f;
+    [unroll]
+    for (int y = -2; y <= 2; y++)
+    {
+        [unroll]
+        for (int x = -2; x <= 2; x++)
+        {
+            float2 offset = float2(x, y) * texel_size;
+            float sample_depth = shadow_slices.Sample(g_ClampAnisoSampler, float3(uv + offset, slice));
+
+            // Standard depth test with bias
+            sum += (sample_depth > (depth - bias)) ? 1.0f : 0.0f;
+        }
+    }
+
+    return sum / 25.0f; // Normalize to [0,1]
+}
+
+// Cascaded shadows
+// ---------------------------------------------------------------
+
+// Returns 1.0 when fully lit, 0.0 when fully in shadow.
+public float SampleCascadedShadow(ApplyLightingCB cb, Texture2DArray<float>.Handle shadow_slices, float3 world_pos, float view_depth)
+{
+    // Find cascade
+    int cascade_idx = -1;
+    for (uint i = 0; i < min(cb.cascades, MAX_NUM_CASCADES); ++i)
+    {
+        if (view_depth <= cb.cascadeSplits[i])
+        {
+            cascade_idx = i;
+            break;
+        }
+    }
+
+    if (cascade_idx < 0)
+    {
+        return 1.0f;
+    }
+
+    // Shadow map coords
+    float4 shadow_clip = mul(cb.shadowVPs[cascade_idx], float4(world_pos, 1.0f));
+    float3 shadow_ndc  = shadow_clip.xyz / shadow_clip.w;
+
+    // Convert from NDC [-1,1] to UV [0,1]
+    float2 shadow_uv = float2(shadow_ndc.x * 0.5f + 0.5f,
+                              1.0f - (shadow_ndc.y * 0.5f + 0.5f));
+
+    return SampleShadowPCF5X5(shadow_slices, shadow_uv, shadow_ndc.z, cascade_idx, 0.005f);
+}
+
+// Surface shading
+// ---------------------------------------------------------------
+
+public float3 ShadeDirectionalLight(DirectionalLight light, float3 albedo, float3 N, float3 V, float shadow)
+{
+    // TODO: Get these from the material
+    float specularity  = 0.5f;
+    float metallicness = 0.6f;
+    float roughness    = 0.4f;
+
+    float3 L = normalize(-light.direction);
+
+    // Setup Colors
+    float3 dielectricF0 = 0.08f * specularity;
+    float3 spec_color   = lerp(dielectricF0, albedo, metallicness);
+    // Only non-metals have diffuse
+    float3 diff_color   = albedo * (1.0f - metallicness);
+    float3 ambient      = albedo * 0.003f;
+
+    float3 diffuse_out;
+    float3 specular_out;
+
+    // GetBlinnPhongBRDF(N, V, L,
+    //                   diff_color,
+    //                   spec_color,
+    //                   RoughnessToShininess(roughness),
+    //                   light.color,
+    //                   diffuse_out,
+    //                   specular_out);
+    GetDisneyBRDF(N, V, L,
+                  diff_color,
+                  spec_color,
+                  roughness,
+                  0.0f,
+                  light.color,
+                  diffuse_out,
+                  specular_out);
+
+    return ambient + (diffuse_out + specular_out) * shadow;
 }
