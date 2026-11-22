@@ -67,7 +67,6 @@ target_include_directories(RabBit PRIVATE
     "tools/utils"
     "tools/shaderCompiler/include"
     "tools/textureConverter/include"
-    "tools/modelConverter/include"
 
     # STB
     "external/stb"
@@ -173,8 +172,13 @@ endif()
 add_subdirectory(external/libsquish)
 add_subdirectory(tools/textureConverter)
 
-# Model converter
+# Model converter (standalone tool + generic lib)
 add_subdirectory(tools/modelConverter)
+
+# Add another Model converter lib that uses the engine math types
+AddModelConverterLib(ModelConverterEngineLib TYPES_HEADER "app/ModelConverterTypes.h")
+target_link_libraries(ModelConverterEngineLib PRIVATE RabBit)  # Engine math headers + symbols (circular static libs are fine)
+target_link_libraries(RabBit PUBLIC ModelConverterEngineLib)   # Public: everything including LoadedTypes.h needs the same types
 
 # --------------------------------------------------------------------------
 # Copy libraries next to the final executable (should be called app side)

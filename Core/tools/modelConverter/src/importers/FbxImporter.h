@@ -7,6 +7,6 @@ namespace RB::ModelConverter
     class FbxImporter : public Importer
     {
     public:
-        bool Import(const std::filesystem::path& file, const ImportOptions& options, ImportedScene& out) override;
+        bool Import(std::span<const uint8_t> data, const ImportOptions& options, ImportedScene& out, std::string* error) override;
     };
 }

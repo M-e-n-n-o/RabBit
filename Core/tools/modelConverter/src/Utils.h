@@ -1,19 +1,58 @@
 #pragma once
 
-#include <algorithm>
 #include <cstdint>
 #include <cstring>
-#include <filesystem>
 #include <string>
 #include <vector>
 
+#include "LoadedTypes.h"
+
 namespace RB::ModelConverter
 {
-    // Copies into a fixed size, null terminated char array. Truncates if needed
-    inline void CopyName(char* dst, size_t capacity, const std::string& src)
+    inline bool SetError(std::string* error, const std::string& message)
     {
-        std::memset(dst, 0, capacity);
-        std::memcpy(dst, src.data(), std::min(capacity - 1, src.size()));
+        if (error)
+            *error = message;
+        return false;
+    }
+
+    // Copies into a fixed size, null terminated char array. Fails if the string does not fit
+    template<size_t N>
+    bool CopyName(char (&dst)[N], const std::string& src)
+    {
+        std::memset(dst, 0, N);
+        if (src.size() >= N)
+            return false;
+
+        std::memcpy(dst, src.data(), src.size());
+        return true;
+    }
+
+    template<size_t N>
+    std::string ReadName(const char (&src)[N])
+    {
+        return std::string(src, strnlen(src, N));
+    }
+
+    // Truncates a name so it fits the files
+    inline std::string FitName(const std::string& name, size_t max_length = kMaxNameLength)
+    {
+        return name.size() > max_length ? name.substr(0, max_length) : name;
+    }
+
+    // Works for both the packed default types and user supplied math types
+    inline Float3 MakeFloat3(float x, float y, float z)
+    {
+        Float3 v;
+        v.x = x; v.y = y; v.z = z;
+        return v;
+    }
+
+    inline Quaternion MakeQuaternion(float x, float y, float z, float w)
+    {
+        Quaternion q;
+        q.x = x; q.y = y; q.z = z; q.w = w;
+        return q;
     }
 
     // Simple growing buffer that hands out 16-byte aligned offsets from the start of the file
@@ -50,10 +89,4 @@ namespace RB::ModelConverter
     private:
         std::vector<uint8_t> m_Data;
     };
-
-    // Writes the bytes to disk, returns false if the file could not be opened
-    bool WriteFile(const std::filesystem::path& file, const std::vector<uint8_t>& data);
-
-    // True if the file exists and its contents differ from data
-    bool FileDiffers(const std::filesystem::path& file, const std::vector<uint8_t>& data);
 }

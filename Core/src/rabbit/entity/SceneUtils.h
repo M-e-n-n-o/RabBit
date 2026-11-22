@@ -2,7 +2,7 @@
 
 #include "utils/Container.h"
 
-namespace RB { struct LoadedMesh; struct LoadedModel; }
+#include "app/AssetLoader.h"
 
 namespace RB::Entity
 {

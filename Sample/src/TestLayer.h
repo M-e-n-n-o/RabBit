@@ -89,7 +89,7 @@ public:
 
         Scene* scene = Application::GetInstance()->GetScene();
 
-        m_Model = SceneUtils::SpawnModel(scene, "ConvertedSuit.rbmd", false, "sponza/textures/");
+        m_Model = SceneUtils::SpawnModel(scene, "Suit.rbmd", false, "sponza/textures/");
         m_Model.rootTransform->SetPosition(Float3(0, 0, 50));
         m_Model.rootTransform->SetScale(Math::Float3(10.0f));
         m_Transform = m_Model.rootTransform;

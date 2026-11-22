@@ -15,11 +15,11 @@ namespace RB::Entity
         const std::string prefix = texture_path_prefix ? texture_path_prefix : "";
 
         // One engine material per material file, shared by every submesh that uses it
-        List<Material*> materials(loaded_model.materialPaths.size(), nullptr);
-        for (size_t i = 0; i < loaded_model.materialPaths.size(); i++)
+        List<Material*> materials(loaded_model.materialFiles.size(), nullptr);
+        for (size_t i = 0; i < loaded_model.materialFiles.size(); i++)
         {
             LoadedMaterial loaded_material;
-            if (!AssetLoader::LoadConvertedMaterial(loaded_model.materialPaths[i].c_str(), &loaded_material))
+            if (!AssetLoader::LoadMaterial(loaded_model.materialFiles[i].c_str(), &loaded_material))
                 continue;
 
             Material* material = new Material(&loaded_material, converted_textures, texture_path_prefix);
@@ -51,11 +51,11 @@ namespace RB::Entity
     SpawnedModel SceneUtils::SpawnModel(Scene* scene, const char* model_path, bool converted_textures, const char* texture_path_prefix)
     {
         LoadedModel model;
-        if (!AssetLoader::LoadConvertedModel(model_path, &model))
+        if (!AssetLoader::LoadModel(model_path, &model))
             return SpawnedModel();
 
         LoadedMesh mesh;
-        if (!AssetLoader::LoadConvertedMesh(model.meshPath.c_str(), &mesh))
+        if (!AssetLoader::LoadMesh(model.meshFile.c_str(), &mesh))
             return SpawnedModel();
 
         if (mesh.submeshes.size() != model.submeshMaterials.size())

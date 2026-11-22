@@ -1,11 +1,11 @@
 #include <algorithm>
 #include <cfloat>
+#include <memory>
 #include <string>
 #include <vector>
 
 #include "FbxImporter.h"
 #include "Utils.h"
-#include "Log.h"
 
 #include <ufbx.h>
 
@@ -22,17 +22,17 @@ namespace RB::ModelConverter
             return std::string(s.data, s.length);
         }
 
-        PackedFloat3 ToFloat3(const ufbx_vec3& v)
+        Float3 ToFloat3(const ufbx_vec3& v)
         {
-            return { (float)v.x, (float)v.y, (float)v.z };
+            return MakeFloat3((float)v.x, (float)v.y, (float)v.z);
         }
 
-        PackedFloat4 ToFloat4(const ufbx_quat& q)
+        Quaternion ToQuaternion(const ufbx_quat& q)
         {
-            return { (float)q.x, (float)q.y, (float)q.z, (float)q.w };
+            return MakeQuaternion((float)q.x, (float)q.y, (float)q.z, (float)q.w);
         }
 
-        void ToFloat4x4(const ufbx_matrix& m, float out[16])
+        void ToFloat4x4(const ufbx_matrix& m, float (&out)[16])
         {
             // Transpose ufbx's column-vector matrix into the engine's row-vector matrix convention.
             out[0]  = (float)m.m00; out[1]  = (float)m.m10; out[2]  = (float)m.m20; out[3]  = 0.0f;
@@ -41,7 +41,7 @@ namespace RB::ModelConverter
             out[12] = (float)m.m03; out[13] = (float)m.m13; out[14] = (float)m.m23; out[15] = 1.0f;
         }
 
-        float Dot(const PackedFloat4& a, const PackedFloat4& b)
+        float Dot(const Quaternion& a, const Quaternion& b)
         {
             return a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;
         }
@@ -62,23 +62,23 @@ namespace RB::ModelConverter
             return name;
         }
 
-        BlendMode GetBlendMode(const ufbx_material* material)
+        LoadedMaterial::BlendMode GetBlendMode(const ufbx_material* material)
         {
             // ufbx derives the PBR opacity from the FBX transparency properties as well
             const ufbx_material_map& opacity = material->pbr.opacity;
             if (opacity.has_value && opacity.value_real < 1.0)
-                return BlendMode::Blended;
+                return LoadedMaterial::BlendMode::Blended;
 
-            return BlendMode::Opaque;
+            return LoadedMaterial::BlendMode::Opaque;
         }
 
-        CompiledSkinVertex MakeSkinVertex(const ufbx_skin_deformer* skin, uint32_t position_vertex_index)
+        LoadedMesh::SkinVertex MakeSkinVertex(const ufbx_skin_deformer* skin, uint32_t position_vertex_index)
         {
-            CompiledSkinVertex out = {};
+            LoadedMesh::SkinVertex out = {};
 
             // Skin data is per position vertex, not per face corner. Weights are sorted strongest first by ufbx
             const ufbx_skin_vertex sv = skin->vertices.data[position_vertex_index];
-            const uint32_t count = std::min<uint32_t>(sv.num_weights, kMaxInfluences);
+            const uint32_t count = (std::min<uint32_t>)(sv.num_weights, kMaxBoneInfluences);
 
             float total = 0.0f;
             for (uint32_t w = 0; w < count; w++)
@@ -91,7 +91,7 @@ namespace RB::ModelConverter
 
             if (total > 0.0f)
             {
-                for (uint32_t w = 0; w < kMaxInfluences; w++)
+                for (uint32_t w = 0; w < kMaxBoneInfluences; w++)
                     out.weights[w] /= total;
             }
             else
@@ -103,14 +103,16 @@ namespace RB::ModelConverter
             return out;
         }
 
-        bool ConvertMeshPart(const ufbx_mesh* mesh, const ufbx_mesh_part* part, const ufbx_node* node, ImportedSubmesh& out)
+        bool ConvertMeshPart(const ufbx_mesh* mesh, const ufbx_mesh_part* part, const ufbx_node* node,
+            LoadedMesh::Submesh& out, uint32_t& out_material, std::string* error)
         {
-            out = ImportedSubmesh{};
+            out = LoadedMesh::Submesh{};
             out.nodeIndex = (uint32_t)node->typed_id;
 
             // Materials are imported in typed_id order, so the typed_id is the index into ImportedScene::materials
+            out_material = LoadedModel::kNoMaterial;
             if (part->index < mesh->materials.count && mesh->materials.data[part->index] != nullptr)
-                out.materialIndex = (uint32_t)mesh->materials.data[part->index]->typed_id;
+                out_material = (uint32_t)mesh->materials.data[part->index]->typed_id;
 
             const ufbx_skin_deformer* skin = mesh->skin_deformers.count > 0 ? mesh->skin_deformers.data[0] : nullptr;
             if (skin && skin->clusters.count == 0)
@@ -119,28 +121,28 @@ namespace RB::ModelConverter
             // The vertices stay in the local space of the node, the node's transform (and its parents') is applied at runtime through the node hierarchy
             if (skin)
             {
-                out.flags |= kSubmesh_Skinned;
+                out.isSkinned = true;
 
                 out.skinBones.resize(skin->clusters.count);
                 for (size_t i = 0; i < skin->clusters.count; i++)
                 {
                     const ufbx_skin_cluster* cluster = skin->clusters.data[i];
                     out.skinBones[i].nodeIndex = cluster->bone_node ? (uint32_t)cluster->bone_node->typed_id : kInvalidIndex;
-                    ToFloat4x4(cluster->geometry_to_bone, out.skinBones[i].geometryToBone);
+                    ToFloat4x4(cluster->geometry_to_bone, out.skinBones[i].geometryToBone.a);
                 }
             }
 
             const size_t num_vertices = part->num_triangles * 3;
-            std::vector<PackedFloat3>       positions(num_vertices);
-            std::vector<CompiledVertex>     vertices(num_vertices);
-            std::vector<CompiledSkinVertex> skin_vertices;
+            std::vector<Float3>                 positions(num_vertices);
+            std::vector<LoadedMesh::Vertex>     vertices(num_vertices);
+            std::vector<LoadedMesh::SkinVertex> skin_vertices;
             if (skin)
                 skin_vertices.resize(num_vertices);
 
             std::vector<uint32_t> tri_indices(mesh->max_face_triangles * 3);
 
-            PackedFloat3 min_bounds = { +FLT_MAX, +FLT_MAX, +FLT_MAX };
-            PackedFloat3 max_bounds = { -FLT_MAX, -FLT_MAX, -FLT_MAX };
+            Float3 min_bounds = MakeFloat3(+FLT_MAX, +FLT_MAX, +FLT_MAX);
+            Float3 max_bounds = MakeFloat3(-FLT_MAX, -FLT_MAX, -FLT_MAX);
 
             size_t vi_global = 0;
             // First fetch all vertices into a flat non-indexed buffer, we also need to triangulate the faces
@@ -161,21 +163,22 @@ namespace RB::ModelConverter
                     const ufbx_vec3 normal = mesh->vertex_normal.exists ? ufbx_get_vertex_vec3(&mesh->vertex_normal, ix) : default_normal;
                     const ufbx_vec2 uv     = mesh->vertex_uv.exists ? ufbx_get_vertex_vec2(&mesh->vertex_uv, ix) : default_uv;
 
-                    const PackedFloat3 p = ToFloat3(pos);
+                    const Float3 p = ToFloat3(pos);
 
                     positions[vi_global] = p;
                     vertices[vi_global].normal = ToFloat3(normal);
-                    vertices[vi_global].uv     = { (float)uv.x, 1.0f - (float)uv.y }; // Flip the Y as UFBX uses bottom-left convention
+                    vertices[vi_global].uv.x   = (float)uv.x;
+                    vertices[vi_global].uv.y   = 1.0f - (float)uv.y; // Flip the Y as UFBX uses bottom-left convention
 
                     if (skin)
                         skin_vertices[vi_global] = MakeSkinVertex(skin, mesh->vertex_indices.data[ix]);
 
-                    min_bounds.x = std::min(min_bounds.x, p.x);
-                    min_bounds.y = std::min(min_bounds.y, p.y);
-                    min_bounds.z = std::min(min_bounds.z, p.z);
-                    max_bounds.x = std::max(max_bounds.x, p.x);
-                    max_bounds.y = std::max(max_bounds.y, p.y);
-                    max_bounds.z = std::max(max_bounds.z, p.z);
+                    min_bounds.x = (std::min)(min_bounds.x, p.x);
+                    min_bounds.y = (std::min)(min_bounds.y, p.y);
+                    min_bounds.z = (std::min)(min_bounds.z, p.z);
+                    max_bounds.x = (std::max)(max_bounds.x, p.x);
+                    max_bounds.y = (std::max)(max_bounds.y, p.y);
+                    max_bounds.z = (std::max)(max_bounds.z, p.z);
 
                     vi_global++;
                 }
@@ -183,28 +186,25 @@ namespace RB::ModelConverter
 
             if (vi_global != num_vertices || num_vertices == 0)
             {
-                LOG("Warning: skipping mesh part with unexpected vertex count (" << vi_global << " vs " << num_vertices << ")");
-                return false;
+                return SetError(error, "Mesh part of node \"" + ToString(node->name) + "\" has an unexpected vertex count ("
+                    + std::to_string(vi_global) + " vs " + std::to_string(num_vertices) + ")");
             }
 
             // Optimize the flat vertex buffer into an indexed one. Skin data is a stream as well so only
             // vertices with identical bone data get merged
             std::vector<ufbx_vertex_stream> streams;
-            streams.push_back({ positions.data(), positions.size(), sizeof(PackedFloat3) });
-            streams.push_back({ vertices.data(),  vertices.size(),  sizeof(CompiledVertex) });
+            streams.push_back({ positions.data(), positions.size(), sizeof(Float3) });
+            streams.push_back({ vertices.data(),  vertices.size(),  sizeof(LoadedMesh::Vertex) });
             if (skin)
-                streams.push_back({ skin_vertices.data(), skin_vertices.size(), sizeof(CompiledSkinVertex) });
+                streams.push_back({ skin_vertices.data(), skin_vertices.size(), sizeof(LoadedMesh::SkinVertex) });
 
             std::vector<uint32_t> indices(num_vertices);
 
             // `ufbx_generate_indices` compacts the vertex buffers and returns the number of used vertices
-            ufbx_error error;
-            const size_t num_compacted_vertices = ufbx_generate_indices(streams.data(), streams.size(), indices.data(), indices.size(), nullptr, &error);
-            if (error.type != UFBX_ERROR_NONE)
-            {
-                LOG("Failed to generate index buffer with ufbx, error message: " << error.description.data);
-                return false;
-            }
+            ufbx_error ufbx_err;
+            const size_t num_compacted_vertices = ufbx_generate_indices(streams.data(), streams.size(), indices.data(), indices.size(), nullptr, &ufbx_err);
+            if (ufbx_err.type != UFBX_ERROR_NONE)
+                return SetError(error, std::string("Failed to generate an index buffer: ") + ufbx_err.description.data);
 
             positions.resize(num_compacted_vertices);
             vertices.resize(num_compacted_vertices);
@@ -221,7 +221,7 @@ namespace RB::ModelConverter
             return true;
         }
 
-        void ConvertAnimations(const ufbx_scene* scene, double sample_rate, std::vector<ImportedAnimation>& out)
+        bool ConvertAnimations(const ufbx_scene* scene, double sample_rate, std::vector<LoadedMesh::Animation>& out, std::string* error)
         {
             for (const ufbx_anim_stack* stack : scene->anim_stacks)
             {
@@ -229,57 +229,54 @@ namespace RB::ModelConverter
                 ufbx_bake_opts bake_opts = {};
                 bake_opts.resample_rate = sample_rate; // Used for non-linear curves / rotation order conversion
 
-                ufbx_error error;
-                ufbx_baked_anim* baked = ufbx_bake_anim(scene, stack->anim, &bake_opts, &error);
+                ufbx_error ufbx_err;
+                ufbx_baked_anim* baked = ufbx_bake_anim(scene, stack->anim, &bake_opts, &ufbx_err);
                 if (baked == nullptr)
-                {
-                    LOG("Failed to bake animation \"" << stack->name.data << "\": " << error.description.data);
-                    continue;
-                }
+                    return SetError(error, "Failed to bake animation \"" + ToString(stack->name) + "\": " + ufbx_err.description.data);
 
-                ImportedAnimation anim;
-                anim.name     = ToString(stack->name);
+                LoadedMesh::Animation anim;
+                anim.name     = FitName(ToString(stack->name));
                 anim.duration = (float)baked->playback_duration;
 
                 const double t0 = baked->playback_time_begin;
 
                 for (const ufbx_baked_node& bn : baked->nodes)
                 {
-                    ImportedChannel ch;
+                    LoadedMesh::AnimationChannel ch;
                     ch.nodeIndex = (uint32_t)bn.typed_id;
 
                     for (const ufbx_baked_vec3& k : bn.translation_keys)
-                        ch.translation.push_back({ (float)(k.time - t0), ToFloat3(k.value) });
+                        ch.translations.push_back({ (float)(k.time - t0), ToFloat3(k.value) });
 
                     for (const ufbx_baked_quat& k : bn.rotation_keys)
                     {
-                        PackedFloat4 q = ToFloat4(k.value);
+                        Quaternion q = ToQuaternion(k.value);
 
                         // q and -q are the same rotation, keep consecutive keys in the same hemisphere so interpolation takes the short way
-                        if (!ch.rotation.empty() && Dot(q, ch.rotation.back().value) < 0.0f)
-                            q = { -q.x, -q.y, -q.z, -q.w };
+                        if (!ch.rotations.empty() && Dot(q, ch.rotations.back().value) < 0.0f)
+                            q = MakeQuaternion(-q.x, -q.y, -q.z, -q.w);
 
-                        ch.rotation.push_back({ (float)(k.time - t0), q });
+                        ch.rotations.push_back({ (float)(k.time - t0), q });
                     }
 
                     for (const ufbx_baked_vec3& k : bn.scale_keys)
-                        ch.scale.push_back({ (float)(k.time - t0), ToFloat3(k.value) });
+                        ch.scales.push_back({ (float)(k.time - t0), ToFloat3(k.value) });
 
-                    if (ch.translation.empty() && ch.rotation.empty() && ch.scale.empty())
+                    if (ch.translations.empty() && ch.rotations.empty() && ch.scales.empty())
                         continue;
 
                     anim.channels.push_back(std::move(ch));
                 }
 
                 ufbx_free_baked_anim(baked);
-
-                LOG("  Animation \"" << anim.name << "\": " << anim.duration << " s, " << anim.channels.size() << " animated nodes");
                 out.push_back(std::move(anim));
             }
+
+            return true;
         }
     }
 
-    bool FbxImporter::Import(const std::filesystem::path& file, const ImportOptions& options, ImportedScene& out)
+    bool FbxImporter::Import(std::span<const uint8_t> data, const ImportOptions& options, ImportedScene& out, std::string* error)
     {
         ufbx_load_opts opts = {};
         opts.target_axes                 = ufbx_axes_right_handed_y_up;
@@ -288,38 +285,35 @@ namespace RB::ModelConverter
         opts.geometry_transform_handling = UFBX_GEOMETRY_TRANSFORM_HANDLING_HELPER_NODES;
         opts.inherit_mode_handling       = UFBX_INHERIT_MODE_HANDLING_HELPER_NODES; // So every node inherits its parent's transform the normal way (T * R * S)
 
-        ufbx_error error;
-        ufbx_scene* scene = ufbx_load_file(file.string().c_str(), &opts, &error);
+        ufbx_error ufbx_err;
+        ufbx_scene* scene = ufbx_load_memory(data.data(), data.size(), &opts, &ufbx_err);
         if (scene == nullptr)
-        {
-            LOG("Failed to load FBX with ufbx, error message: " << error.description.data);
-            return false;
-        }
+            return SetError(error, std::string("Failed to load FBX with ufbx: ") + ufbx_err.description.data);
 
-        LOG("Loaded scene: " << scene->nodes.count << " nodes, " << scene->meshes.count << " meshes, "
-            << scene->materials.count << " materials, " << scene->anim_stacks.count << " animation stacks");
+        // Frees the scene on every return path
+        std::unique_ptr<ufbx_scene, decltype(&ufbx_free_scene)> scene_guard(scene, &ufbx_free_scene);
 
         // Nodes (bind pose hierarchy). ufbx guarantees parents come before their children
-        out.nodes.resize(scene->nodes.count);
+        out.mesh.nodes.resize(scene->nodes.count);
         for (const ufbx_node* n : scene->nodes)
         {
-            CompiledNode& dst = out.nodes[n->typed_id];
-            CopyName(dst.name, sizeof(dst.name), ToString(n->name));
+            LoadedMesh::Node& dst = out.mesh.nodes[n->typed_id];
+            dst.name        = FitName(ToString(n->name));
             dst.parent      = n->parent ? (int32_t)n->parent->typed_id : -1;
             dst.translation = ToFloat3(n->local_transform.translation);
-            dst.rotation    = ToFloat4(n->local_transform.rotation);
+            dst.rotation    = ToQuaternion(n->local_transform.rotation);
             dst.scale       = ToFloat3(n->local_transform.scale);
         }
 
         // Animations
-        if (options.importAnimations)
-            ConvertAnimations(scene, options.animationSampleRate, out.animations);
+        if (options.importAnimations && !ConvertAnimations(scene, options.animationSampleRate, out.mesh.animations, error))
+            return false;
 
         // Materials, indexed by typed_id
         out.materials.resize(scene->materials.count);
         for (const ufbx_material* material : scene->materials)
         {
-            ImportedMaterial& dst = out.materials[material->typed_id];
+            LoadedMaterial& dst = out.materials[material->typed_id];
             dst.name           = ToString(material->name);
             dst.blendMode      = GetBlendMode(material);
             dst.diffuseTexture = GetTextureName(material->fbx.diffuse_color.texture, material, kAlbedoSuffix);
@@ -339,13 +333,16 @@ namespace RB::ModelConverter
                 if (part->num_triangles == 0)
                     continue;
 
-                ImportedSubmesh submesh;
-                if (ConvertMeshPart(mesh, part, node, submesh))
-                    out.submeshes.push_back(std::move(submesh));
+                LoadedMesh::Submesh submesh;
+                uint32_t material = LoadedModel::kNoMaterial;
+                if (!ConvertMeshPart(mesh, part, node, submesh, material, error))
+                    return false;
+
+                out.mesh.submeshes.push_back(std::move(submesh));
+                out.model.submeshMaterials.push_back(material);
             }
         }
 
-        ufbx_free_scene(scene);
         return true;
     }
 }

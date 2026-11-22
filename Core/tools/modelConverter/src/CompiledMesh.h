@@ -3,14 +3,12 @@
 #include <cstdint>
 
 #include "Magic.h"
+#include "LoadedTypes.h"
 
 namespace RB::ModelConverter
 {
     inline constexpr uint32_t kMeshMagic         = Tools::CreateMagic('R', 'B', 'M', 'S');
     inline constexpr uint32_t kMeshVersion       = 1;
-    inline constexpr uint32_t kInvalidIndex      = 0xFFFFFFFFu;
-    inline constexpr uint32_t kMaxNameLength     = 32;
-    inline constexpr uint32_t kMaxInfluences     = 4;  // Bone influences per vertex
 
     struct PackedFloat2 { float x, y; };
     struct PackedFloat3 { float x, y, z; };
@@ -25,7 +23,7 @@ namespace RB::ModelConverter
     {
         uint32_t    magic;
         uint32_t    version;
-        char        name[kMaxNameLength];
+        char        name[kMaxNameLength + 1];
 
         uint32_t    submeshCount;
         uint32_t    nodeCount;
@@ -48,8 +46,8 @@ namespace RB::ModelConverter
 
     struct CompiledSkinVertex
     {
-        uint16_t    bones[kMaxInfluences];      // Index into this submeshes CompiledSkinBone array
-        float       weights[kMaxInfluences];    // Normalized, strongest first. Unused slots are 0
+        uint16_t    bones[kMaxBoneInfluences];      // Index into this submeshes CompiledSkinBone array
+        float       weights[kMaxBoneInfluences];    // Normalized, strongest first. Unused slots are 0
     };
     static_assert(sizeof(CompiledSkinVertex) == 24);
 
@@ -82,7 +80,7 @@ namespace RB::ModelConverter
 
     struct CompiledNode
     {
-        char            name[kMaxNameLength];
+        char            name[kMaxNameLength + 1];
         int32_t         parent;             // -1 for root. Parents always come before their children
         PackedFloat3    translation;        // Bind pose local transform
         PackedFloat4    rotation;           // Quaternion
@@ -118,7 +116,7 @@ namespace RB::ModelConverter
 
     struct CompiledAnimation
     {
-        char            name[kMaxNameLength];
+        char            name[kMaxNameLength + 1];
         float           duration;           // Seconds
         uint32_t        channelCount;       // Only nodes that are actually animated get a channel
         uint64_t        channelsOffset;     // CompiledChannel[channelCount]

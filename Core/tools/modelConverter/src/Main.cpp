@@ -1,24 +1,65 @@
+#ifdef RB_MODELCONVERTER_EXECUTABLE
+
 #include <cctype>
 #include <chrono>
 #include <cstdlib>
 #include <cstring>
 #include <ctime>
 #include <filesystem>
+#include <fstream>
 #include <iomanip>
+#include <iterator>
 #include <set>
 #include <string>
 #include <vector>
 
 #include "Log.h"
 #include "ArgParsing.h"
-#include "importers/Importer.h"
-#include "writers/Writers.h"
+#include "ModelConverter.h"
 
 using namespace RB::ModelConverter;
 namespace fs = std::filesystem;
 
 // ------------------------------------------------------------------------------------------------
-// Material naming. Material names become file names, so they need to be valid, unique and fit in the name field
+//                                              File IO
+// ------------------------------------------------------------------------------------------------
+
+static bool ReadFile(const fs::path& file, std::vector<uint8_t>& out_data)
+{
+    std::ifstream stream(file, std::ios::binary | std::ios::ate);
+    if (!stream.is_open())
+        return false;
+
+    // One bulk read. Reading through istreambuf_iterator goes byte by byte and is very slow (especially in Debug)
+    out_data.resize((size_t)stream.tellg());
+    stream.seekg(0, std::ios::beg);
+    stream.read((char*)out_data.data(), (std::streamsize)out_data.size());
+    return stream.good();
+}
+
+static bool WriteFile(const fs::path& file, const std::vector<uint8_t>& data)
+{
+    std::ofstream stream(file, std::ios::binary);
+    if (!stream.is_open())
+        return false;
+
+    stream.write((const char*)data.data(), (std::streamsize)data.size());
+    return stream.good();
+}
+
+// True if the file exists and its contents differ from data
+static bool FileDiffers(const fs::path& file, const std::vector<uint8_t>& data)
+{
+    std::error_code ec;
+    if (!fs::exists(file, ec))
+        return false;
+
+    std::vector<uint8_t> existing;
+    return !ReadFile(file, existing) || existing != data;
+}
+
+// ------------------------------------------------------------------------------------------------
+//                                          Naming
 // ------------------------------------------------------------------------------------------------
 
 static std::string SanitizeName(const std::string& name)
@@ -39,10 +80,17 @@ static std::string ToLower(std::string s)
     return s;
 }
 
-static std::vector<std::string> MakeMaterialNames(const std::vector<ImportedMaterial>& materials, const std::string& model_name)
+static std::string FitNameWithWarning(const std::string& name, const char* what)
 {
-    constexpr size_t kMaxLength = kMaxMaterialNameLength - 1; // Room for the null terminator
+    if (name.size() <= kMaxNameLength)
+        return name;
 
+    LOG("Warning: " << what << " name \"" << name << "\" is longer than " << kMaxNameLength << " characters and will be truncated");
+    return name.substr(0, kMaxNameLength);
+}
+
+static std::vector<std::string> MakeMaterialNames(const std::vector<LoadedMaterial>& materials, const std::string& model_name)
+{
     std::vector<std::string> names;
     std::set<std::string> used; // Lower case, file names are case insensitive on Windows
 
@@ -52,17 +100,13 @@ static std::vector<std::string> MakeMaterialNames(const std::vector<ImportedMate
         if (base.empty())
             base = SanitizeName(model_name) + "_material" + std::to_string(i);
 
-        if (base.size() > kMaxLength)
-        {
-            LOG("Warning: material name \"" << base << "\" is longer than " << kMaxLength << " characters and will be truncated");
-            base.resize(kMaxLength);
-        }
+        base = FitNameWithWarning(base, "material");
 
         std::string name = base;
         for (int suffix = 2; used.count(ToLower(name)) != 0; suffix++)
         {
             const std::string postfix = "_" + std::to_string(suffix);
-            name = base.substr(0, std::min(base.size(), kMaxLength - postfix.size())) + postfix;
+            name = base.substr(0, std::min(base.size(), kMaxNameLength - postfix.size())) + postfix;
         }
 
         if (name != base)
@@ -75,8 +119,26 @@ static std::vector<std::string> MakeMaterialNames(const std::vector<ImportedMate
     return names;
 }
 
+static std::string ApplyExtension(const std::string& texture, const std::string& extension)
+{
+    if (texture.empty() || extension.empty())
+        return texture;
+
+    return fs::path(texture).replace_extension(extension).string();
+}
+
+static const char* ToString(LoadedMaterial::BlendMode mode)
+{
+    switch (mode)
+    {
+    case LoadedMaterial::BlendMode::Opaque:  return "opaque";
+    case LoadedMaterial::BlendMode::Blended: return "blended";
+    }
+    return "unknown";
+}
+
 // ------------------------------------------------------------------------------------------------
-// Entry point
+//                                      Entry point
 // ------------------------------------------------------------------------------------------------
 
 int main(int argc, char* argv[])
@@ -127,21 +189,29 @@ int main(int argc, char* argv[])
     LOG("");
 
     // Import
-    std::unique_ptr<Importer> importer = CreateImporter(input_file);
-    EXIT_ON_FAIL(importer != nullptr, "Unsupported input format: " << input_file.extension().string().c_str());
+    SourceFormat format;
+    EXIT_ON_FAIL(GetSourceFormat(input_file.extension().string(), format), "Unsupported input format: " << input_file.extension().string().c_str());
 
-    ImportedScene scene;
-    EXIT_ON_FAIL(importer->Import(input_file, options, scene), "Failed to import the input file");
+    std::vector<uint8_t> source_data;
+    EXIT_ON_FAIL(ReadFile(input_file, source_data), "Could not read the input file");
+
+    std::string error;
+    LoadedMesh mesh;
+    std::vector<LoadedMaterial> materials;
+    LoadedModel model;
+    EXIT_ON_FAIL(ImportModel(source_data, format, options, mesh, materials, model, &error), "Failed to import the input file: " << error.c_str());
 
     size_t total_vertices = 0, total_indices = 0, skinned = 0;
-    for (const ImportedSubmesh& s : scene.submeshes)
+    for (const LoadedMesh::Submesh& s : mesh.submeshes)
     {
         total_vertices += s.positions.size();
         total_indices  += s.indices.size();
-        skinned        += (s.flags & kSubmesh_Skinned) ? 1 : 0;
+        skinned        += s.isSkinned ? 1 : 0;
     }
-    LOG("Imported " << scene.submeshes.size() << " submeshes (" << skinned << " skinned), " << total_vertices << " vertices, "
-        << total_indices << " indices, " << scene.materials.size() << " materials, " << scene.animations.size() << " animations");
+    LOG("Imported " << mesh.submeshes.size() << " submeshes (" << skinned << " skinned), " << mesh.nodes.size() << " nodes, " << total_vertices << " vertices, "
+        << total_indices << " indices, " << materials.size() << " materials, " << mesh.animations.size() << " animations");
+    for (const LoadedMesh::Animation& anim : mesh.animations)
+        LOG("  Animation \"" << anim.name << "\": " << anim.duration << " s, " << anim.channels.size() << " animated nodes");
     LOG("");
 
     // Write
@@ -151,18 +221,45 @@ int main(int argc, char* argv[])
 
     const std::string model_name = input_file.stem().string();
     const std::string mesh_file  = model_name + ".rbms";
+    std::vector<uint8_t> data;
 
-    EXIT_ON_FAIL(WriteMesh(output_dir / mesh_file, model_name, scene), "Failed to write the mesh file");
+    // Mesh
+    mesh.name = FitNameWithWarning(model_name, "mesh");
+    EXIT_ON_FAIL(WriteMesh(mesh, data, &error), "Failed to write the mesh: " << error.c_str());
+    EXIT_ON_FAIL(WriteFile(output_dir / mesh_file, data), "Could not write mesh file: " << (output_dir / mesh_file).string().c_str());
+    LOG("Wrote mesh: " << mesh_file << " (" << (data.size() / (1024.0f * 1024.0f)) << " MiB)");
 
-    const std::vector<std::string> material_names = MakeMaterialNames(scene.materials, model_name);
-    std::vector<std::string> material_files;
-    for (size_t i = 0; i < scene.materials.size(); i++)
+    // Materials
+    const std::vector<std::string> material_names = MakeMaterialNames(materials, model_name);
+    for (size_t i = 0; i < materials.size(); i++)
     {
-        material_files.push_back(material_names[i] + ".rbmt");
-        EXIT_ON_FAIL(WriteMaterial(output_dir / material_files.back(), material_names[i], scene.materials[i], texture_extension), "Failed to write a material file");
+        LoadedMaterial& material = materials[i];
+        material.name           = material_names[i];
+        material.diffuseTexture = ApplyExtension(material.diffuseTexture, texture_extension);
+        material.normalTexture  = ApplyExtension(material.normalTexture, texture_extension);
+
+        const std::string material_file = material_names[i] + ".rbmt";
+        const fs::path material_path = output_dir / material_file;
+
+        EXIT_ON_FAIL(WriteMaterial(material, data, &error), "Failed to write material \"" << material.name.c_str() << "\": " << error.c_str());
+
+        // Materials of different models share a folder, warn when one replaces a different material with the same name
+        if (FileDiffers(material_path, data))
+            LOG("Warning: overwriting existing material file with different contents: " << material_file);
+
+        EXIT_ON_FAIL(WriteFile(material_path, data), "Could not write material file: " << material_path.string().c_str());
+        LOG("Wrote material: " << material_file << " (" << ToString(material.blendMode) << ", diffuse \"" << material.diffuseTexture << "\", normal \"" << material.normalTexture << "\")");
+
+        model.materialFiles.push_back(material_file);
     }
 
-    EXIT_ON_FAIL(WriteModel(output_dir / (model_name + ".rbmd"), model_name, mesh_file, material_files, scene), "Failed to write the model file");
+    // Model
+    const std::string model_file = model_name + ".rbmd";
+    model.name     = mesh.name;
+    model.meshFile = mesh_file;
+    EXIT_ON_FAIL(WriteModel(model, data, &error), "Failed to write the model: " << error.c_str());
+    EXIT_ON_FAIL(WriteFile(output_dir / model_file, data), "Could not write model file: " << (output_dir / model_file).string().c_str());
+    LOG("Wrote model: " << model_file << " (" << model.materialFiles.size() << " materials, " << model.submeshMaterials.size() << " submeshes)");
 
     auto end_time = std::chrono::high_resolution_clock::now();
     std::chrono::duration<double, std::milli> delta = end_time - start_time;
@@ -174,3 +271,5 @@ int main(int argc, char* argv[])
 
     return 0;
 }
+
+#endif // RB_MODELCONVERTER_EXECUTABLE

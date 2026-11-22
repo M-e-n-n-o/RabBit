@@ -72,7 +72,7 @@ namespace RB::Entity
     Material::Material(LoadedMaterial* loaded_mat, bool converted_textures, const char* texture_path_prefix)
         : Material()
     {
-        if (loaded_mat = nullptr)
+        if (loaded_mat == nullptr)
         {
             return;
         }
@@ -125,9 +125,9 @@ namespace RB::Entity
 
         bool success;
         if (converted_texture)
-            success = AssetLoader::LoadConvertedTexture(file_name, &img);
+            success = AssetLoader::LoadTexture(file_name, &img);
         else
-            success = AssetLoader::LoadTexture8Bit(file_name, &img, color_space == TextureColorSpace::sRGB);
+            success = AssetLoader::LoadRawTexture8Bit(file_name, &img, color_space == TextureColorSpace::sRGB);
 
         if (!success)
             return nullptr;

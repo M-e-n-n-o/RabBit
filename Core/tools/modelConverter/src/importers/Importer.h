@@ -1,21 +1,23 @@
 #pragma once
 
-#include <filesystem>
 #include <memory>
+#include <span>
+#include <string>
 
+#include "ModelConverter.h"
 #include "ImportedScene.h"
 
 namespace RB::ModelConverter
 {
-    // Base for every source format. To add a format: derive from this and register it in ImporterRegistry.cpp
+    // Base for every source format. To add a format: derive from this, add it to SourceFormat and register it in ImporterRegistry.cpp
     class Importer
     {
     public:
         virtual ~Importer() = default;
 
-        virtual bool Import(const std::filesystem::path& file, const ImportOptions& options, ImportedScene& out) = 0;
+        virtual bool Import(std::span<const uint8_t> data, const ImportOptions& options, ImportedScene& out, std::string* error) = 0;
     };
 
-    // Picks an importer based on the file extension, nullptr if the format is not supported
-    std::unique_ptr<Importer> CreateImporter(const std::filesystem::path& file);
+    // nullptr if the format has no importer
+    std::unique_ptr<Importer> CreateImporter(SourceFormat format);
 }
