@@ -52,9 +52,9 @@ namespace RB::Graphics
 
             RB_ASSERT(LOGTAG_GRAPHICS, csm->GetArraySize() <= _countof(cb.shadowVPs), "Need to increase the max shadow slices in ApplyLightingCB");
 
+            float split = 0.0f;
             for (int i = 0; i < cb.cascades; ++i)
             {
-                float split;
                 const auto frustum = data.light.CalculateFrustum(in.viewContext->camera, in.viewContext->cameraTransform, i, &split, cb.cascades);
 
                 cb.shadowVPs[i]         = frustum.GetWorldToViewMatrix() * frustum.GetViewToClipMatrix();

@@ -89,9 +89,10 @@ namespace RB::Graphics
         Frustum* frustums = (Frustum*)allocator->Allocate(fsize);
 
         List<Math::Float4x4> precomputed_vps(total_slices);
+
+        float split = 0.0f;
         for (int i = 0; i < total_slices; ++i)
         {
-            float split;
             frustums[i] = light->CalculateFrustum(view_context->camera, view_context->cameraTransform, i, &split, total_slices);
 
             precomputed_vps[i] = frustums[i].GetWorldToViewMatrix() * frustums[i].GetViewToClipMatrix();

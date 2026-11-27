@@ -62,7 +62,7 @@ float4 Forward(PI_ModelGeometry input, uniform PixelUniforms u) : SV_Target0
     ModelSurface surface = SampleModelSurface(input, u.tex);
 
     float  view_depth = LinearizeDepth(input.position.z);
-    float  shadow     = SampleCascadedShadow(g_ApplyLighting, u.shadowSlices, input.worldPos, view_depth);
+    float  shadow     = SampleCascadedShadow(g_ApplyLighting, u.shadowSlices, input.worldPos, normalize(input.normal), view_depth);
     float3 V          = normalize(GetCameraPos() - input.worldPos);
     float3 lit        = ShadeDirectionalLight(g_ApplyLighting.light, surface.albedo.rgb, surface.normal, V, shadow);
 

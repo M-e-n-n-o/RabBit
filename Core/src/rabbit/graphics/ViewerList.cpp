@@ -68,9 +68,9 @@ namespace RB::Graphics
             uint32_t slices = light->GetShadowSlices();
             Math::Float4x4* vps = (Math::Float4x4*)allocator->Allocate(sizeof(Math::Float4x4) * slices);
             
+            float split = 0.0f;
             for (int i = 0; i < slices; ++i)
             {
-                float split;
                 Frustum frustum = light->CalculateFrustum(view_context->camera, view_context->cameraTransform, i, &split);
                 vps[i] = frustum.GetWorldToViewMatrix() * frustum.GetViewToClipMatrix();
             }

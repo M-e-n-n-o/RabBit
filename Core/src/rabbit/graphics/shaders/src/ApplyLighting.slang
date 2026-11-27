@@ -31,7 +31,7 @@ void ApplyLightingDeferred(uint2 screen_coord : SV_DispatchThreadID,
     float2 uv = TransformPixelCoordsToScreenUVs(screen_coord);
     float3 world_pos = TransformScreenUVsToWorld(uv, view_depth, false);
 
-    float  shadow = SampleCascadedShadow(g_ApplyLighting, handles.shadowSlices, world_pos, view_depth);
+    float  shadow = SampleCascadedShadow(g_ApplyLighting, handles.shadowSlices, world_pos, gbuf.normal, view_depth);
     float3 V      = normalize(GetCameraPos() - world_pos);
     float3 lit    = ShadeDirectionalLight(g_ApplyLighting.light, gbuf.diffColor.rgb, gbuf.normal, V, shadow);
 

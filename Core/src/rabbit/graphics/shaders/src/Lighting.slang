@@ -171,8 +171,15 @@ public float SampleShadowPCF5X5(Texture2DArray<float>.Handle shadow_slices, floa
 // Cascaded shadows
 // ---------------------------------------------------------------
 
+// Shadow bias tuning
+static const float kShadowConstantBias = 0.5f;  // Depth bias applied to every surface
+static const float kShadowSlopeBias    = 1.0f;  // Extra depth bias per unit of tan(angle to light)
+static const float kShadowMaxSlope     = 5.0f;  // Clamp for tan(), avoids huge biases at grazing angles
+static const float kShadowNormalOffset = 1.5f;  // Pushes the lookup position along the normal (scaled by sin(angle to light))
+
 // Returns 1.0 when fully lit, 0.0 when fully in shadow.
-public float SampleCascadedShadow(ApplyLightingCB cb, Texture2DArray<float>.Handle shadow_slices, float3 world_pos, float view_depth)
+// N is the surface normal used for the slope-scaled bias and normal offset.
+public float SampleCascadedShadow(ApplyLightingCB cb, Texture2DArray<float>.Handle shadow_slices, float3 world_pos, float3 N, float view_depth)
 {
     // Find cascade
     int cascade_idx = -1;
@@ -190,15 +197,40 @@ public float SampleCascadedShadow(ApplyLightingCB cb, Texture2DArray<float>.Hand
         return 1.0f;
     }
 
+    const float4x4 shadow_vp = cb.shadowVPs[cascade_idx];
+
+    // The cascades use an orthographic projection with a rigid light view, so the length of each matrix row
+    // is the world-to-NDC scale along that axis: x/y = 2 / extent, z = 1 / (far - near)
+    float width, height, elements;
+    shadow_slices.GetDimensions(width, height, elements);
+
+    const float  ndc_per_world_x = length(shadow_vp[0].xyz);
+    const float  ndc_per_world_y = length(shadow_vp[1].xyz);
+    const float  ndc_per_world_z = length(shadow_vp[2].xyz);
+    const float  texel_world     = max(2.0f / (ndc_per_world_x * width), 2.0f / (ndc_per_world_y * height));
+
+    // Angle between the surface and the light
+    const float3 L         = normalize(-cb.light.direction);
+    const float  n_dot_l   = saturate(dot(N, L));
+    const float  sin_theta = sqrt(1.0f - n_dot_l * n_dot_l);
+    const float  tan_theta = min(sin_theta / max(n_dot_l, 1e-4f), kShadowMaxSlope);
+
+    // Normal offset: move the lookup off the surface so it doesn't compare against its own texels
+    const float3 offset_pos = world_pos + N * (texel_world * kShadowNormalOffset * sin_theta);
+
     // Shadow map coords
-    float4 shadow_clip = mul(cb.shadowVPs[cascade_idx], float4(world_pos, 1.0f));
+    float4 shadow_clip = mul(shadow_vp, float4(offset_pos, 1.0f));
     float3 shadow_ndc  = shadow_clip.xyz / shadow_clip.w;
 
     // Convert from NDC [-1,1] to UV [0,1]
     float2 shadow_uv = float2(shadow_ndc.x * 0.5f + 0.5f,
                               1.0f - (shadow_ndc.y * 0.5f + 0.5f));
 
-    return SampleShadowPCF5X5(shadow_slices, shadow_uv, shadow_ndc.z, cascade_idx, 0.005f);
+    // Slope-scaled depth bias, converted from world units to shadow NDC depth
+    const float bias_world = texel_world * (kShadowConstantBias + kShadowSlopeBias * tan_theta);
+    const float bias       = bias_world * ndc_per_world_z;
+
+    return SampleShadowPCF5X5(shadow_slices, shadow_uv, shadow_ndc.z, cascade_idx, bias);
 }
 
 // Surface shading
