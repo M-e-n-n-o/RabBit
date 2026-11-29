@@ -80,6 +80,8 @@ namespace RB::Graphics::D3D12
             return DXGI_FORMAT_R16G16B16A16_FLOAT;
         case(RenderResourceFormat::RG32_FLOAT):
             return DXGI_FORMAT_R32G32_FLOAT;
+        case(RenderResourceFormat::RG32_UINT):
+            return DXGI_FORMAT_R32G32_UINT;
         case(RenderResourceFormat::R32_UINT):
             return DXGI_FORMAT_R32_UINT;
         case(RenderResourceFormat::RGBA8_SRGB):

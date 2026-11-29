@@ -60,8 +60,14 @@ PB struct ModelCB
     PB float4x4 localToWorldMat;    // View matrix
     PB uint     hasNormalMap;
     PB float    cutoutThreshold;
-    PB float2   padding;
+    PB float    transparencyFactor;
+    PB float    metallicness;
+    PB float3   diffuseColor;
+    PB float    roughness;
+    PB float    clearcoat;
+    PB float3   pad;
 };
+ALIGN_CHECK(ModelCB);
 
 PB static const uint MAX_NUM_CASCADES = 4;
 

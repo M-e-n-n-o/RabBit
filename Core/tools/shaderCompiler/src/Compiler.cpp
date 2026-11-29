@@ -223,6 +223,26 @@ void ReflectEntryFields(VariableLayoutReflection* var, uint32_t base_offset, RB:
     LOG("");
 #endif
 
+    // Arrays of handles are expanded to one parameter per element, named <name><index>
+    if (type_layout->getKind() == TypeReflection::Kind::Array)
+    {
+        TypeLayoutReflection* element_layout = type_layout->getElementTypeLayout();
+
+        EXIT_ON_FAIL(element_layout->getSize(SLANG_PARAMETER_CATEGORY_UNIFORM) == 8 && element_layout->getKind() == TypeReflection::Kind::Vector, "Entry parameter arrays can only contain handles to render resources!");
+
+        const uint32_t stride = (uint32_t)type_layout->getElementStride(SLANG_PARAMETER_CATEGORY_UNIFORM);
+
+        for (uint32_t i = 0; i < (uint32_t)type_layout->getElementCount(); i++)
+        {
+            EntryParameter entry_param = {};
+            entry_param.name            = std::string(var->getName()) + std::to_string(i);
+            entry_param.bindingOffset   = base_offset + i * stride;
+            entry_param.size            = element_layout->getSize(SLANG_PARAMETER_CATEGORY_UNIFORM);
+            out_shader->entryPointParameters.push_back(entry_param);
+        }
+        return;
+    }
+
     EXIT_ON_FAIL(type_layout->getSize(SLANG_PARAMETER_CATEGORY_UNIFORM) == 8 && type_layout->getKind() == TypeReflection::Kind::Vector, "Entry parameters can only be handles to render resources!");
 
     EntryParameter entry_param = {};

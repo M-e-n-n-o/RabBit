@@ -41,7 +41,7 @@ namespace RB::Graphics
                 {
                     RenderResourceDesc {
                         .name     = "GBuffer0",
-                        .format   = RenderResourceFormat::RGBA32_FLOAT,
+                        .format   = RenderResourceFormat::RG32_UINT,
                         .type     = RenderResourcePassType::Tex2D,
                         .typeDesc = { kRTSize_Full, kRTSize_Full, 1 },
                         .flags    = kRTFlag_AllowRenderTarget | kRTFlag_ClearBeforeGraph
@@ -49,7 +49,7 @@ namespace RB::Graphics
 
                     RenderResourceDesc {
                         .name     = "GBuffer1",
-                        .format   = RenderResourceFormat::RGBA32_FLOAT,
+                        .format   = RenderResourceFormat::RG32_UINT,
                         .type     = RenderResourcePassType::Tex2D,
                         .typeDesc = { kRTSize_Full, kRTSize_Full, 1 },
                         .flags    = kRTFlag_AllowRenderTarget | kRTFlag_ClearBeforeGraph

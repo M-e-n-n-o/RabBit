@@ -27,6 +27,9 @@ public struct ModelSurface
 {
     public float4 albedo;
     public float3 normal;
+    public float  metallicness;
+    public float  roughness;
+    public float  clearcoat;
 };
 
 ConstantBuffer<ModelCB> g_ModelCB;
@@ -53,6 +56,9 @@ public ModelSurface SampleModelSurface(PI_ModelGeometry input, ModelTextures tex
     ModelSurface surface;
     surface.albedo = tex.albedo.Sample(g_WrapAnisoSampler, input.uv);
 
+    surface.albedo.rgb *= g_ModelCB.diffuseColor.rgb;
+    surface.albedo.a   *= g_ModelCB.transparencyFactor;
+
     if (surface.albedo.a < g_ModelCB.cutoutThreshold)
     {
         discard;
@@ -64,6 +70,10 @@ public ModelSurface SampleModelSurface(PI_ModelGeometry input, ModelTextures tex
         float3 normal_map = tex.normal.Sample(g_WrapAnisoSampler, input.uv);
         surface.normal = TransformTangentToWorldNormal(normal_map, surface.normal, input.uv, input.worldPos);
     }
+
+    surface.metallicness = g_ModelCB.metallicness;
+    surface.roughness    = g_ModelCB.roughness;
+    surface.clearcoat    = g_ModelCB.clearcoat;
 
     return surface;
 }

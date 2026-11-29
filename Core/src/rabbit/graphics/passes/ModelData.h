@@ -20,7 +20,12 @@ namespace RB::Graphics
         Shared<Texture>         normalTex;
         Math::Float4x4	        modelMatrix;
         Entity::CompositionMode compositionMode;
+        Math::Float3            diffuseColor;
         float                   cutoutThreshold;
+        float                   transparencyFactor;
+        float                   metallicness;
+        float                   roughness;
+        float                   clearcoat;
     };
 
     inline constexpr uint8_t CompositionModeBit(Entity::CompositionMode mode)
@@ -103,14 +108,19 @@ namespace RB::Graphics
             const Math::Float4x4     model_mat = transform->GetLocalToWorldMatrix();
 
             ModelEntryData entry = {};
-            entry.vb_primary        = prim_buffer;
-            entry.vb_secondary      = sec_buffer;
-            entry.ib                = vp.indexBuffer;
-            entry.albedoTex         = albedo;
-            entry.normalTex         = normal;
-            entry.modelMatrix       = model_mat;
-            entry.compositionMode   = mat->GetCompositionMode();
-            entry.cutoutThreshold   = mat->GetCutoutThreshold();
+            entry.vb_primary         = prim_buffer;
+            entry.vb_secondary       = sec_buffer;
+            entry.ib                 = vp.indexBuffer;
+            entry.albedoTex          = albedo;
+            entry.normalTex          = normal;
+            entry.modelMatrix        = model_mat;
+            entry.compositionMode    = mat->GetCompositionMode();
+            entry.diffuseColor       = mat->GetDiffuseColor();
+            entry.cutoutThreshold    = mat->GetCutoutThreshold();
+            entry.transparencyFactor = mat->GetTransparencyFactor();
+            entry.metallicness       = mat->GetMetallicness();
+            entry.roughness          = mat->GetRoughness();
+            entry.clearcoat          = mat->GetClearCoat();
 
             entries[total_entries++] = entry;
         }
@@ -152,9 +162,14 @@ namespace RB::Graphics
             }
 
             Shader::ModelCB cb = {};
-            cb.localToWorldMat = model_entry.modelMatrix;
-            cb.hasNormalMap    = model_entry.normalTex != nullptr;
-            cb.cutoutThreshold = blending_enabled ? 0.0f : model_entry.cutoutThreshold;
+            cb.localToWorldMat    = model_entry.modelMatrix;
+            cb.hasNormalMap       = model_entry.normalTex != nullptr;
+            cb.cutoutThreshold    = blending_enabled ? 0.0f : model_entry.cutoutThreshold;
+            cb.transparencyFactor = blending_enabled ? model_entry.transparencyFactor : 1.0f;
+            cb.diffuseColor       = model_entry.diffuseColor;
+            cb.metallicness       = model_entry.metallicness;
+            cb.roughness          = model_entry.roughness;
+            cb.clearcoat          = model_entry.clearcoat;
 
             ri->SetConstantShaderData(cb_slot, &cb, sizeof(Shader::ModelCB));
 

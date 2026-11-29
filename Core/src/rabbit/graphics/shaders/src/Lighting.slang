@@ -54,7 +54,7 @@ float Gtr1(float NdotH, float alpha)
 
     float a2 = alpha * alpha;
     float t = 1.0f + (a2 - 1.0f) * NdotH * NdotH;
-    return (a2 - 1.0f) / max(PI * log(a2) * t, 1e-5f);
+    return (1.0f - a2) / max(PI * -log(a2) * t, 1e-5f);
 }
 
 float Gtr2(float NdotH, float alpha)
@@ -236,21 +236,40 @@ public float SampleCascadedShadow(ApplyLightingCB cb, Texture2DArray<float>.Hand
 // Surface shading
 // ---------------------------------------------------------------
 
-public float3 ShadeDirectionalLight(DirectionalLight light, float3 albedo, float3 N, float3 V, float shadow)
+// Default dielectric reflectance, maps to F0 = 0.04 (IOR 1.5, glass/plastic)
+static const float kDefaultReflectance = 0.5f;
+
+// Lowest perceptual roughness allowed during shading
+static const float kMinRoughness = 0.045f;
+
+// Converts perceptual reflectance [0,1] to dielectric F0 [0,0.16] (Filament mapping).
+// Examples: water 0.35, skin 0.42, glass/plastic 0.5, ruby 0.7, diamond ~1.0
+public float ReflectanceToF0(float reflectance)
 {
-    // TODO: Get these from the material
-    float specularity  = 0.5f;
-    float metallicness = 0.6f;
-    float roughness    = 0.4f;
+    return 0.16f * reflectance * reflectance;
+}
+
+public float3 ShadeDirectionalLight(DirectionalLight light, float3 albedo, float metallicness, float roughness, float clearcoat, float3 N, float3 V, float shadow)
+{
+    return ShadeDirectionalLight(light, albedo, metallicness, roughness, clearcoat, kDefaultReflectance, N, V, shadow);
+}
+
+public float3 ShadeDirectionalLight(DirectionalLight light, float3 albedo, float metallicness, float roughness, float clearcoat, float reflectance, float3 N, float3 V, float shadow)
+{
+    // Clamp material inputs
+    metallicness = saturate(metallicness);
+    roughness    = clamp(roughness, kMinRoughness, 1.0f);
+    clearcoat    = saturate(clearcoat);
+    reflectance  = saturate(reflectance);
 
     float3 L = normalize(-light.direction);
 
-    // Setup Colors
-    float3 dielectricF0 = 0.08f * specularity;
+    // Dielectrics reflect a small colorless amount, metals reflect their albedo
+    float3 dielectricF0 = ReflectanceToF0(reflectance);
     float3 spec_color   = lerp(dielectricF0, albedo, metallicness);
     // Only non-metals have diffuse
     float3 diff_color   = albedo * (1.0f - metallicness);
-    float3 ambient      = albedo * 0.003f;
+    float3 ambient      = diff_color * 0.003f;
 
     float3 diffuse_out;
     float3 specular_out;
@@ -266,7 +285,7 @@ public float3 ShadeDirectionalLight(DirectionalLight light, float3 albedo, float
                   diff_color,
                   spec_color,
                   roughness,
-                  0.0f,
+                  clearcoat,
                   light.color,
                   diffuse_out,
                   specular_out);

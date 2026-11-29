@@ -65,13 +65,23 @@ namespace RB::Entity
         void LoadNormalTexture(const char* name, LoadedTexture* image);
         void LoadNormalTexture(const char* file_name, bool converted_texture);
 
-        void SetCompositionMode(CompositionMode mode) { m_CompositionMode = mode; }
-        void SetCutoutThreshold(float threshold)      { m_CutoutThreshold = threshold; }
+        void SetDiffuseColor(const Math::Float3& color) { m_DiffuseColor = color; }
+        void SetCompositionMode(CompositionMode mode)   { m_CompositionMode = mode; }
+        void SetCutoutThreshold(float threshold)        { m_CutoutThreshold = threshold; }
+        void SetTransparencyFactor(float factor)        { m_TransparencyFactor = factor; }
+        void SetMetallicness(float metallicness)        { m_Metallicness = metallicness; }
+        void SetRoughness(float roughness)             { m_Roughness = roughness; }
+        void SetClearCoat(float clearcoat)              { m_Clearcoat = clearcoat; }
 
-        Shared<Graphics::Texture2D> GetAlbedoTexture()   const { return m_AlbedoTex; }
-        Shared<Graphics::Texture2D> GetNormalTexture()   const { return m_NormalTex; }
-        CompositionMode             GetCompositionMode() const { return m_CompositionMode; }
-        float                       GetCutoutThreshold() const { return m_CutoutThreshold; }
+        Shared<Graphics::Texture2D> GetAlbedoTexture()      const { return m_AlbedoTex; }
+        Shared<Graphics::Texture2D> GetNormalTexture()      const { return m_NormalTex; }
+        Math::Float3                GetDiffuseColor()       const { return m_DiffuseColor; }
+        CompositionMode             GetCompositionMode()    const { return m_CompositionMode; }
+        float                       GetCutoutThreshold()    const { return m_CutoutThreshold; }
+        float                       GetTransparencyFactor() const { return m_TransparencyFactor; }
+        float                       GetMetallicness()       const { return m_Metallicness; }
+        float                       GetRoughness()          const { return m_Roughness; }
+        float                       GetClearCoat()          const { return m_Clearcoat; }
 
     private:
         Shared<Graphics::Texture2D> LoadTexture(const char* file_name, bool converted_texture, TextureColorSpace color_space) const;
@@ -79,7 +89,12 @@ namespace RB::Entity
         Shared<Graphics::Texture2D> m_AlbedoTex;
         Shared<Graphics::Texture2D> m_NormalTex;
         CompositionMode             m_CompositionMode;
+        Math::Float3                m_DiffuseColor;
         float                       m_CutoutThreshold;
+        float                       m_TransparencyFactor;
+        float                       m_Metallicness;
+        float                       m_Roughness;
+        float                       m_Clearcoat;
     };
 
     class MeshRenderable : public ObjectComponent

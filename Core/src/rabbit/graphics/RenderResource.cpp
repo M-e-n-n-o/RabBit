@@ -19,6 +19,7 @@ namespace RB::Graphics
         case(RenderResourceFormat::RGBA32_FLOAT):
             return 16;
         case(RenderResourceFormat::RG32_FLOAT):
+        case(RenderResourceFormat::RG32_UINT):
         case(RenderResourceFormat::RGBA16_FLOAT):
             return 8;
         case(RenderResourceFormat::R32_UINT):

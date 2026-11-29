@@ -30,6 +30,7 @@ namespace RB::Graphics
         RGBA32_FLOAT,
         RGBA16_FLOAT,
         RG32_FLOAT,
+        RG32_UINT,
         R8_UINT,
         R32_UINT,
         RGBA8_UNORM,

@@ -354,11 +354,16 @@ namespace RB::ModelConverter
             return SetError(error, "Material file has an unknown blend mode: " + std::to_string((int)material.blendMode));
         }
 
-        out_material.name            = ReadName(material.name);
-        out_material.blendMode       = material.blendMode;
-        out_material.cutoutThreshold = material.alphaCutoutThreshold;
-        out_material.diffuseTexture  = ReadName(material.diffuseTexture);
-        out_material.normalTexture   = ReadName(material.normalTexture);
+        out_material.name               = ReadName(material.name);
+        out_material.blendMode          = material.blendMode;
+        out_material.cutoutThreshold    = material.alphaCutoutThreshold;
+        out_material.diffuseColor       = Float3{ material.diffuseColor[0], material.diffuseColor[1], material.diffuseColor[2] };
+        out_material.transparencyFactor = material.transparencyFactor;
+        out_material.metallicness       = material.metallicness;
+        out_material.roughness          = material.roughness;
+        out_material.clearcoat          = material.clearcoat;
+        out_material.diffuseTexture    = ReadName(material.diffuseTexture);
+        out_material.normalTexture      = ReadName(material.normalTexture);
         return true;
     }
 
@@ -369,6 +374,13 @@ namespace RB::ModelConverter
         compiled.version              = kMaterialVersion;
         compiled.blendMode            = material.blendMode;
         compiled.alphaCutoutThreshold = material.cutoutThreshold;
+        compiled.diffuseColor[0]      = material.diffuseColor.x;
+        compiled.diffuseColor[1]      = material.diffuseColor.y;
+        compiled.diffuseColor[2]      = material.diffuseColor.z;
+        compiled.transparencyFactor   = material.transparencyFactor;
+        compiled.metallicness         = material.metallicness;
+        compiled.roughness            = material.roughness;
+        compiled.clearcoat            = material.clearcoat;
 
         if (!CopyName(compiled.name, material.name))
             return SetError(error, TooLong("Material name", material.name));

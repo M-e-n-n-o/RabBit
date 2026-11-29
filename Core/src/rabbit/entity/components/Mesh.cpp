@@ -64,8 +64,13 @@ namespace RB::Entity
     Material::Material()
         : m_AlbedoTex(Graphics::g_TexDefaultError)
         , m_NormalTex(nullptr)
+        , m_DiffuseColor(1)
         , m_CompositionMode(CompositionMode::Opaque)
         , m_CutoutThreshold(0.5f)
+        , m_TransparencyFactor(1)
+        , m_Metallicness(0.0f)
+        , m_Roughness(0.5f)
+        , m_Clearcoat(0.0f)
     {
     }
 
@@ -83,6 +88,9 @@ namespace RB::Entity
             LoadNormalTexture((texture_path_prefix + loaded_mat->normalTexture).c_str(), converted_textures);
 
         m_CutoutThreshold = (float)loaded_mat->cutoutThreshold / UINT8_MAX;
+        m_Metallicness    = loaded_mat->metallicness;
+        m_Roughness       = loaded_mat->roughness;
+        m_Clearcoat       = loaded_mat->clearcoat;
 
         switch (loaded_mat->blendMode)
         {

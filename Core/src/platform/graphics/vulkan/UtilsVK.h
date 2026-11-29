@@ -19,6 +19,8 @@ namespace RB::Graphics::VK
             return VK_FORMAT_R16G16B16A16_SFLOAT;
         case(RenderResourceFormat::RG32_FLOAT):
             return VK_FORMAT_R32G32_SFLOAT;
+        case(RenderResourceFormat::RG32_UINT):
+            return VK_FORMAT_R32G32_UINT;
         case(RenderResourceFormat::R32_UINT):
             return VK_FORMAT_R32_UINT;
         case(RenderResourceFormat::RGBA8_SRGB):

@@ -18,10 +18,15 @@ namespace RB::ModelConverter
         LoadedMaterial::BlendMode   blendMode;
         uint8_t                     alphaCutoutThreshold;
         uint8_t                     pad0[2];
+        float                       diffuseColor[3];
+        float                       transparencyFactor;
+        float                       metallicness;
+        float                       roughness;
+        float                       clearcoat;
 
         // Texture file names (no directory), null terminated. Empty if the material has no such texture
         char                        diffuseTexture[kMaxFileNameLength + 1];
         char                        normalTexture[kMaxFileNameLength + 1];
     };
-    static_assert(sizeof(CompiledMaterial) == 300);
+    static_assert(sizeof(CompiledMaterial) == 328);
 }

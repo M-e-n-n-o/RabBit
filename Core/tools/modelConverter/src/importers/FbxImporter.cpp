@@ -313,11 +313,18 @@ namespace RB::ModelConverter
         out.materials.resize(scene->materials.count);
         for (const ufbx_material* material : scene->materials)
         {
+            ufbx_vec3 diffuse_col  = material->pbr.base_color.has_value ? material->pbr.base_color.value_vec3 : ufbx_vec3{ 1, 1, 1};
+
             LoadedMaterial& dst = out.materials[material->typed_id];
-            dst.name           = ToString(material->name);
-            dst.blendMode      = GetBlendMode(material);
-            dst.diffuseTexture = GetTextureName(material->fbx.diffuse_color.texture, material, kAlbedoSuffix);
-            dst.normalTexture  = GetTextureName(material->fbx.normal_map.texture, material, kNormalSuffix);
+            dst.name                = ToString(material->name);
+            dst.blendMode           = GetBlendMode(material);
+            dst.diffuseColor        = Float3{ (float)diffuse_col.x, (float)diffuse_col.y, (float)diffuse_col.z };
+            if (material->pbr.opacity.has_value)     dst.transparencyFactor = (float)material->pbr.opacity.value_real;
+            if (material->pbr.metalness.has_value)   dst.metallicness       = (float)material->pbr.metalness.value_real;
+            if (material->pbr.roughness.has_value)   dst.roughness          = (float)material->pbr.roughness.value_real;
+            if (material->pbr.coat_factor.has_value) dst.clearcoat          = (float)material->pbr.coat_factor.value_real;
+            dst.diffuseTexture      = GetTextureName(material->fbx.diffuse_color.texture, material, kAlbedoSuffix);
+            dst.normalTexture       = GetTextureName(material->fbx.normal_map.texture, material, kNormalSuffix);
         }
 
         // Meshes

@@ -88,10 +88,12 @@ namespace RB::Graphics::D3D12
 
         // Set entry point parameters as root constants
         {
+            // Sized by where the last parameter ends, parameters aren't tightly packed (array elements are 16 byte aligned)
             uint32_t vs_size = 0;
             for (int i = 0; i < vs_reflection->entryPointParameters.size(); i++)
             {
-                vs_size += vs_reflection->entryPointParameters[i].size;
+                const auto& param = vs_reflection->entryPointParameters[i];
+                vs_size = Math::Max(vs_size, param.bindingOffset + param.size);
             }
             if (vs_size > 0)
             {
@@ -105,7 +107,8 @@ namespace RB::Graphics::D3D12
             {
                 for (int i = 0; i < ps_reflection->entryPointParameters.size(); i++)
                 {
-                    ps_size += ps_reflection->entryPointParameters[i].size;
+                    const auto& param = ps_reflection->entryPointParameters[i];
+                    ps_size = Math::Max(ps_size, param.bindingOffset + param.size);
                 }
                 if (ps_size > 0)
                 {
@@ -225,10 +228,12 @@ namespace RB::Graphics::D3D12
 
         // Set entry point parameters as root constants
         {
+            // Sized by where the last parameter ends, parameters aren't tightly packed (array elements are 16 byte aligned)
             uint32_t size = 0;
             for (int i = 0; i < reflection->entryPointParameters.size(); i++)
             {
-                size += reflection->entryPointParameters[i].size;
+                const auto& param = reflection->entryPointParameters[i];
+                size = Math::Max(size, param.bindingOffset + param.size);
             }
             if (size > 0)
             {

@@ -7,7 +7,7 @@ namespace RB::Graphics
     {
         bool transparentOnly;
 
-        ForwardSettings(bool transparent_only = true)
+        ForwardSettings(bool transparent_only = false)
             : transparentOnly(transparent_only)
         {}
     };

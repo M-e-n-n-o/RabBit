@@ -112,9 +112,12 @@ void RayMarching(uint2 screen_coord : SV_DispatchThreadID, uniform Handles handl
         float3 p = ro + rd * d;
         float4 clip = TransformViewToClip(TransformWorldToView(p));
 
-        gbuf.diffColor = float4(1.0f);
-        gbuf.normal = GetNormal(p);
-        gbuf.depth = LinearizeDepth(clip.z / clip.w);
+        gbuf.diffColor    = float3(1.0f);
+        gbuf.normal       = GetNormal(p);
+        gbuf.metallicness = 0.0f;
+        gbuf.roughness    = 0.5f;
+        gbuf.clearcoat    = 0.0f;
+        gbuf.depth        = LinearizeDepth(clip.z / clip.w);
 
         WriteGBuffer(handles.gbuffer, gbuf, screen_coord);
     }

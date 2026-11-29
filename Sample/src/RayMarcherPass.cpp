@@ -45,7 +45,7 @@ RenderPassConfig RayMarcherPass::GetConfiguration(const RenderPassSettings* sett
         {
             RenderResourceDesc {
                 .name     = "GBuffer0",
-                .format   = RenderResourceFormat::RGBA32_FLOAT,
+                .format   = RenderResourceFormat::RG32_UINT,
                 .type     = RenderResourcePassType::Tex2D,
                 .typeDesc = { kRTSize_Full, kRTSize_Full, 1 },
                 .flags    = kRTFlag_AllowRandomReadWrites
@@ -53,7 +53,7 @@ RenderPassConfig RayMarcherPass::GetConfiguration(const RenderPassSettings* sett
 
             RenderResourceDesc {
                 .name     = "GBuffer1",
-                .format   = RenderResourceFormat::RGBA32_FLOAT,
+                .format   = RenderResourceFormat::RG32_UINT,
                 .type     = RenderResourcePassType::Tex2D,
                 .typeDesc = { kRTSize_Full, kRTSize_Full, 1 },
                 .flags    = kRTFlag_AllowRandomReadWrites

@@ -111,9 +111,14 @@ namespace RB::ModelConverter
         };
 
         std::string     name;
-        BlendMode       blendMode       = BlendMode::Opaque;
-        uint8_t         cutoutThreshold = UINT8_MAX / 2;    // Uses range 0-UINT8_MAX
-        std::string     diffuseTexture;                     // Texture file names (no directory), empty if not set
+        BlendMode       blendMode           = BlendMode::Opaque;
+        uint8_t         cutoutThreshold     = UINT8_MAX / 2;        // Uses range 0-UINT8_MAX
+        Float3          diffuseColor        = { 1, 1, 1 };
+        float           transparencyFactor  = 1.0f;
+        float           metallicness        = 0.0f;
+        float           roughness           = 0.5f;
+        float           clearcoat           = 0.0f;
+        std::string     diffuseTexture;                            // Texture file names (no directory), empty if not set
         std::string     normalTexture;
     };
 
