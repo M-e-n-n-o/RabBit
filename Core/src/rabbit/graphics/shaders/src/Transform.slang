@@ -130,5 +130,5 @@ public float3 TransformTangentToWorldNormal(float3 tangent_normal, float3 normal
 
     float3 normal_mapped = tangent_normal * 2.0f - 1.0f;
     float3x3 TBN = float3x3(tangent, bitangent, normal);
-    return normalize(mul(TBN, normal_mapped));
+    return normalize(mul(normal_mapped, TBN));
 }
