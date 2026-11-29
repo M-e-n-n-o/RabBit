@@ -7,6 +7,8 @@
 #include "platform/windowing/windows/WindowWin.h"
 #include "imgui.h"
 
+#include <functional>
+
 namespace Editor
 {
     class EngineEditorWindow : public RB::Graphics::Windows::WindowWin
@@ -29,9 +31,15 @@ namespace Editor
 
         void RemovePanel(WindowPanel* panel);
 
+        // Called once on the first frame the dock space exists, use the ImGui DockBuilder API to set up the default panel layout
+        void SetCustomDockLayout(std::function<void(ImGuiID dock_space_id)> layout) { m_CustomDockLayout = std::move(layout); }
+
     private:
         void UpdatePanels();
+        void UpdatePanelFlags();
         void DestroyWindow() override;
+
+        std::function<void(ImGuiID)> m_CustomDockLayout;
 
         const char*             m_Name;
         std::string             m_TitleWindowName;
@@ -47,6 +55,7 @@ namespace Editor
 
         T* panel = new T(std::forward<Args>(args)...);
         m_Panels.push_back(panel);
+        UpdatePanelFlags();
         panel->OnCreate();
         return panel;
     }
@@ -59,6 +68,7 @@ namespace Editor
             panel->OnDestroy();
             m_Panels.erase(itr);
             delete panel;
+            UpdatePanelFlags();
         }
     }
 }

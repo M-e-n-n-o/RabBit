@@ -61,8 +61,16 @@ namespace RB::Entity
         m_ValidBounds = false;
     }
 
+    Mesh::Mesh(const Shared<Graphics::VertexBuffer>& vertex_buffer, const Shared<Graphics::IndexBuffer>& index_buffer)
+    {
+        m_VertexPack.primaryBuffer = vertex_buffer;
+        m_VertexPack.indexBuffer   = index_buffer;
+
+        m_ValidBounds = false;
+    }
+
     Material::Material()
-        : m_AlbedoTex(Graphics::g_TexDefaultError)
+        : m_AlbedoTex(Graphics::g_TexDefaultWhite)
         , m_NormalTex(nullptr)
         , m_DiffuseColor(1)
         , m_CompositionMode(CompositionMode::Opaque)
@@ -87,10 +95,12 @@ namespace RB::Entity
         if (!loaded_mat->normalTexture.empty())
             LoadNormalTexture((texture_path_prefix + loaded_mat->normalTexture).c_str(), converted_textures);
 
-        m_CutoutThreshold = (float)loaded_mat->cutoutThreshold / UINT8_MAX;
-        m_Metallicness    = loaded_mat->metallicness;
-        m_Roughness       = loaded_mat->roughness;
-        m_Clearcoat       = loaded_mat->clearcoat;
+        m_DiffuseColor       = loaded_mat->diffuseColor; 
+        m_CutoutThreshold    = (float)loaded_mat->cutoutThreshold / UINT8_MAX;
+        m_TransparencyFactor = loaded_mat->transparencyFactor;
+        m_Metallicness       = loaded_mat->metallicness;
+        m_Roughness          = loaded_mat->roughness;
+        m_Clearcoat          = loaded_mat->clearcoat;
 
         switch (loaded_mat->blendMode)
         {

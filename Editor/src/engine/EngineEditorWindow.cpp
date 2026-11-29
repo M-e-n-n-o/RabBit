@@ -5,6 +5,7 @@
 #include "graphics/Display.h"
 
 #include "imgui.h"
+#include "imgui_internal.h"
 #include "backends/imgui_impl_win32.h"
 
 using namespace RB;
@@ -34,6 +35,7 @@ namespace Editor
                 .format         = RenderResourceFormat::RGBA8_UNORM
             })
         , m_Name(name)
+        , m_CustomDockLayout(nullptr)
     {
         // Make process DPI aware and obtain main monitor scale
         ImGui_ImplWin32_EnableDpiAwareness();
@@ -138,6 +140,16 @@ namespace Editor
                                       ImGuiWindowFlags_NoBackground);
 
         m_DockSpaceID = ImGui::GetID("MainDockSpace");
+
+        // Use the custom dock layout if set
+        if (m_CustomDockLayout && ImGui::DockBuilderGetNode(m_DockSpaceID) == nullptr)
+        {
+            ImGui::DockBuilderAddNode(m_DockSpaceID, ImGuiDockNodeFlags_DockSpace);
+            ImGui::DockBuilderSetNodeSize(m_DockSpaceID, ImVec2(os_window_rect.x, os_window_rect.y - os_title_bar_height));
+            m_CustomDockLayout(m_DockSpaceID);
+            ImGui::DockBuilderFinish(m_DockSpaceID);
+        }
+
         ImGui::DockSpace(
             m_DockSpaceID,
             ImVec2(0, 0),
@@ -165,6 +177,15 @@ namespace Editor
             m_Panels[i]->OnUpdate();
             DeselectForDraw();
         }
+    }
+
+    void EngineEditorWindow::UpdatePanelFlags()
+    {
+        // A lone panel fills the window and is locked in place, with multiple panels they can all be moved around
+        const int lock_flags = m_Panels.size() == 1 ? (ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove) : 0;
+
+        for (WindowPanel* panel : m_Panels)
+            panel->SetWindowFlags(panel->GetBaseWindowFlags() | lock_flags);
     }
 
     void EngineEditorWindow::DestroyWindow()

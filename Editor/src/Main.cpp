@@ -19,19 +19,20 @@ private:
     std::string m_DeferredLog;
 
 public:
-    EditorApp(RB::AppInfo& info, std::string model_name)
+    EditorApp(RB::AppInfo& info, std::string file_name, Editor::ViewerMode viewer_mode)
         : Application(info)
         , m_EditorLayer(nullptr)
         , m_ViewerLayer(nullptr)
-        , m_ModelName(model_name)
+        , m_FileName(file_name)
+        , m_ViewerMode(viewer_mode)
     {}
 
     void OnStart() override
     {
-        if (m_ModelName.empty())
+        if (m_FileName.empty())
             m_EditorLayer = PushLayer<Editor::EditorLayer>();
         else
-            m_ViewerLayer = PushLayer<Editor::ViewerLayer>(m_ModelName.c_str());
+            m_ViewerLayer = PushLayer<Editor::ViewerLayer>(m_FileName.c_str(), m_ViewerMode);
     }
 
     void OnStop() override
@@ -56,7 +57,8 @@ public:
 private:
     Editor::EditorLayer*    m_EditorLayer;
     Editor::ViewerLayer*    m_ViewerLayer;
-    std::string             m_ModelName;
+    std::string             m_FileName;
+    Editor::ViewerMode      m_ViewerMode;
 };
 
 void CustomLogging(int mode, const char* format, va_list args)
@@ -81,6 +83,7 @@ RB::Application* RB::CreateApplication(int argc, char** argv)
                 .AddPass<GBufferPass>           (RenderPassType::GBuffer,           RenderPassSettings{})
                 .AddPass<CascadedShadowPass>    (RenderPassType::CascadedShadow,    RenderPassSettings{})
                 .AddPass<DeferredLightingPass>  (RenderPassType::DeferredLighting,  RenderPassSettings{})
+                .AddPass<ForwardPass>           (RenderPassType::Forward,           ForwardSettings{true})
                 .AddPass<ToneMappingPass>       (RenderPassType::ToneMapping,       ToneMappingSettings{})
                 .AddPass<Overlay2DPass>         (RenderPassType::Overlay2D,         RenderPassSettings{})
                 .AddPass<SmaaPass>              (RenderPassType::Smaa,              RenderPassSettings{})
@@ -91,10 +94,19 @@ RB::Application* RB::CreateApplication(int argc, char** argv)
                                             0u,                0u,
                                             1u,                1u)
 
+                .AddLink(RenderPassType::GBuffer,           RenderPassType::Forward,
+                                            2u,                1u)
+
                 .AddLink(RenderPassType::CascadedShadow,    RenderPassType::DeferredLighting,
                                             0u,                2u)
 
-                .AddLink(RenderPassType::DeferredLighting,  RenderPassType::ToneMapping,
+                .AddLink(RenderPassType::CascadedShadow,    RenderPassType::Forward,
+                                            0u,                2u)
+
+                .AddLink(RenderPassType::DeferredLighting,  RenderPassType::Forward,
+                                            0u,                0u)
+
+                .AddLink(RenderPassType::Forward,           RenderPassType::ToneMapping,
                                             0u,                0u)
 
                 .AddLink(RenderPassType::ToneMapping,       RenderPassType::Overlay2D,
@@ -117,15 +129,24 @@ RB::Application* RB::CreateApplication(int argc, char** argv)
             },
         };
 
-    std::string model_name = "";
+    // Opening a model or material file starts the viewer for it, otherwise the full editor
+    std::string file_name = "";
+    Editor::ViewerMode viewer_mode = Editor::ViewerMode::Model;
     if (argc >= 2)
     {
-        const std::string model_ext = ".rbmd";
         if (std::strstr(argv[1], ".rbmd"))
-            model_name = argv[1];
+        {
+            file_name = argv[1];
+            viewer_mode = Editor::ViewerMode::Model;
+        }
+        else if (std::strstr(argv[1], ".rbmt"))
+        {
+            file_name = argv[1];
+            viewer_mode = Editor::ViewerMode::Material;
+        }
     }
 
-    RB::Application* app = new EditorApp(app_info, model_name);
+    RB::Application* app = new EditorApp(app_info, file_name, viewer_mode);
 
 #ifdef RB_ENABLE_LOGS
     RB::Utils::Debug::Logger::SetCustomOutput(CustomLogging);

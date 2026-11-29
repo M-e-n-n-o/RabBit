@@ -26,6 +26,7 @@ namespace RB::Entity
 
         Mesh(const char* name, const LoadedMesh::Submesh& submesh, bool allow_skinning = true);
         Mesh(const char* name, const float* vertex_data, uint32_t elements_per_vertex, uint64_t vertex_data_count, const uint32_t* index_data = nullptr, uint64_t index_data_count = 0);
+        Mesh(const Shared<Graphics::VertexBuffer>& vertex_buffer, const Shared<Graphics::IndexBuffer>& index_buffer = nullptr);
 
         const VertexPack& GetVertexPack() const { return m_VertexPack; }
 

@@ -91,8 +91,9 @@
 #include "rabbit/entity/components/PhysicsWorld.h"
 #include "rabbit/entity/components/PhysicsShape.h"
 
-#include "RabBit/graphics/Renderer.h"
+#include "rabbit/graphics/Renderer.h"
 #include "rabbit/graphics/GpuTimer.h"
+#include "rabbit/graphics/ResourceDefaults.h"
 
 #include "rabbit/graphics/passes/GBuffer.h"
 #include "rabbit/graphics/passes/Forward.h"

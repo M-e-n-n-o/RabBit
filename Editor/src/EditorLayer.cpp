@@ -84,14 +84,10 @@ namespace Editor
 
             m_ScreenCapturer = game_cam_obj->AddComponent<ScreenCapturer>();
 
-            float vertex_data[] = {
-                // Pos              Normal      UV
-                -0.5f, -0.5f, 0,    0, 1, 0,    0, 1,
-                 0,     0.5f, 0,    0, 1, 0,    0, 1,
-                 0.5f, -0.5f, 0,    0, 1, 0,    0, 1
-            };
-            m_TriangleMesh = new Mesh("Triangle", vertex_data, 8, _countof(vertex_data));
+            m_TriangleMesh = new Mesh(g_CubeVertexBuffer, g_CubeIndexBuffer);
             m_Material = new Material();
+
+            m_Material->LoadAlbedoTexture("TheRock.png", false);
 
             GameObject* triangle_obj = scene->CreateGameObject("Triangle");
             triangle_obj->AddComponent<MeshRenderable>(m_TriangleMesh, m_Material);

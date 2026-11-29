@@ -10,6 +10,11 @@ namespace RB::Graphics
 
     extern Shared<VertexBuffer> g_FullscreenTriangle;
 
+    extern Shared<VertexBuffer> g_CubeVertexBuffer;
+    extern Shared<IndexBuffer>  g_CubeIndexBuffer;
+    extern Shared<VertexBuffer> g_SphereVertexBuffer;
+    extern Shared<IndexBuffer>  g_SphereIndexBuffer;
+
     void InitResourceDefaults();
     void DeleteResourceDefaults();
 }
