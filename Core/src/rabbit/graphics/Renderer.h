@@ -68,7 +68,7 @@ namespace RB::Graphics
         float GetLastRenderTime(); // In ms
         float GetLastPresentInverval();  // In ms
 
-        void Init();
+        void Init(uint64_t allocator_page_size);
 
         // Also syncs with the render thread and GPU
         void Shutdown();

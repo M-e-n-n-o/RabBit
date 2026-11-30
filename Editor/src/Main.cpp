@@ -19,8 +19,8 @@ private:
     std::string m_DeferredLog;
 
 public:
-    EditorApp(RB::AppInfo& info, std::string file_name, Editor::ViewerMode viewer_mode)
-        : Application(info)
+    EditorApp(RB::AppConfig& config, std::string file_name, Editor::ViewerMode viewer_mode)
+        : Application(config)
         , m_EditorLayer(nullptr)
         , m_ViewerLayer(nullptr)
         , m_FileName(file_name)
@@ -70,12 +70,12 @@ void CustomLogging(int mode, const char* format, va_list args)
 
 RB::Application* RB::CreateApplication(int argc, char** argv)
 {
-    AppInfo app_info = {};
-    app_info.appName = "RabBit Editor";
+    AppConfig app_config = {};
+    app_config.appName = "RabBit Editor";
 
     // Using a custom ImGUI window
 
-    app_info.renderGraphs = {
+    app_config.renderGraphs = {
             {
                 kRenderGraphType_Normal,
                 RenderGraphBuilder()
@@ -146,7 +146,7 @@ RB::Application* RB::CreateApplication(int argc, char** argv)
         }
     }
 
-    RB::Application* app = new EditorApp(app_info, file_name, viewer_mode);
+    RB::Application* app = new EditorApp(app_config, file_name, viewer_mode);
 
 #ifdef RB_ENABLE_LOGS
     RB::Utils::Debug::Logger::SetCustomOutput(CustomLogging);

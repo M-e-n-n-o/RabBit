@@ -11,7 +11,7 @@ using namespace RB::Math;
 class SampleApp : public RB::Application
 {
 public:
-    SampleApp(RB::AppInfo& info) : Application(info) {}
+    SampleApp(RB::AppConfig& config) : Application(config) {}
 
     void OnStart() override
     {
@@ -25,11 +25,11 @@ public:
 
 RB::Application* RB::CreateApplication(int argc, char** argv)
 {
-    AppInfo app_info = {};
-    app_info.appName            = "RabBit App";
-    app_info.useNetworking      = true;
+    AppConfig app_config = {};
+    app_config.appName            = "RabBit App";
+    app_config.useNetworking      = true;
 
-    AppInfo::Window window1 = {};
+    AppConfig::Window window1 = {};
     window1.windowName          = "Window 1";
     window1.fullscreen          = false;
     window1.windowIndex         = 0;
@@ -40,9 +40,9 @@ RB::Application* RB::CreateApplication(int argc, char** argv)
     window1.semiTransparent     = true;
     //window1.renderScale         = 2.0f;
     //window1.renderScale         = 0.75f;
-    app_info.windows.push_back(window1);
+    app_config.windows.push_back(window1);
 
-    AppInfo::Window window2 = {};
+    AppConfig::Window window2 = {};
     window2.windowName          = "Window 2";
     window2.fullscreen          = true;
     //window2.semiTransparent     = true;
@@ -50,9 +50,9 @@ RB::Application* RB::CreateApplication(int argc, char** argv)
     window2.windowHeight        = 720;
     window2.forcedRenderAspect  = 0.0f;
     window2.renderScale         = 0.25f;
-    //app_info.windows.push_back(window2);
+    //app_config.windows.push_back(window2);
 
-    app_info.renderGraphs = { 
+    app_config.renderGraphs = {
         {   
             kRenderGraphType_Normal,
             RenderGraphBuilder()
@@ -105,5 +105,5 @@ RB::Application* RB::CreateApplication(int argc, char** argv)
         }
     };
 
-    return new SampleApp(app_info);
+    return new SampleApp(app_config);
 }

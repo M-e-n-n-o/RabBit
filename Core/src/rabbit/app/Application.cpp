@@ -27,7 +27,7 @@ namespace RB
 {
     Application* Application::s_Instance = nullptr;
 
-    Application::Application(AppInfo& info)
+    Application::Application(AppConfig& config)
         : EventListener(kEventCat_All)
         , m_Initialized(false)
         , m_ShouldStop(false)
@@ -42,7 +42,7 @@ namespace RB
         RB_ASSERT_FATAL(LOGTAG_MAIN, s_Instance == nullptr, "Application already exists");
         s_Instance = this;
 
-        m_StartAppInfo = new AppInfo(info);
+        m_StartConfigInfo = new AppConfig(config);
 
         RB_LOG_RELEASE(LOGTAG_MAIN, "RabBit Version: %s.%s.%s", RB_VERSION_MAJOR, RB_VERSION_MINOR, RB_VERSION_PATCH);
     }
@@ -100,7 +100,7 @@ namespace RB
 
 
         // Main frame allocator
-        m_FrameAllocator = new FrameAllocator("Main Allocator", 1, k2MB);
+        m_FrameAllocator = new FrameAllocator("Main Allocator", 1, m_StartConfigInfo->mainAllocatorPageSize);
 
 
 
@@ -120,7 +120,7 @@ namespace RB
         if (m_PlatformService && !m_PlatformService->IsInitialized())
             SAFE_DELETE(m_PlatformService);
 
-        if (m_StartAppInfo->useNetworking)
+        if (m_StartConfigInfo->useNetworking)
         {
             m_NetworkService = PlatformNetworkService::Create(platform_api);
             if (m_NetworkService && !m_NetworkService->IsInitialized())
@@ -141,9 +141,9 @@ namespace RB
 #endif
 
         m_Renderer = Renderer::Create(render_api, std::strstr(launch_args.c_str(), "-renderDebug"), std::strstr(launch_args.c_str(), "-pix"));
-        m_Renderer->Init();
-        m_Renderer->SetRenderGraphs(m_StartAppInfo->renderGraphs);
-        for (auto& [ type, graph ] : m_StartAppInfo->renderGraphs)
+        m_Renderer->Init(m_StartConfigInfo->renderAllocatorPageSize);
+        m_Renderer->SetRenderGraphs(m_StartConfigInfo->renderGraphs);
+        for (auto& [ type, graph ] : m_StartConfigInfo->renderGraphs)
         {
             // Remove all memory usage from the graphs as they are now fully built
             graph.Reset();
@@ -151,7 +151,7 @@ namespace RB
 
         m_Displays = Display::CreateDisplays();
 
-        for (const AppInfo::Window& window : m_StartAppInfo->windows)
+        for (const AppConfig::Window& window : m_StartConfigInfo->windows)
         {
             if (window.fullscreen && window.windowIndex >= 0)
             {
@@ -194,10 +194,10 @@ namespace RB
         RB_LOG(LOGTAG_MAIN, "");
 
         // Initialize app user
-        RB_LOG(LOGTAG_MAIN, "Starting user's application: %s", m_StartAppInfo->appName);
+        RB_LOG(LOGTAG_MAIN, "Starting user's application: %s", m_StartConfigInfo->appName);
         OnStart();
 
-        SAFE_DELETE(m_StartAppInfo);
+        SAFE_DELETE(m_StartConfigInfo);
 
         RB_LOG(LOGTAG_MAIN, "");
         RB_LOG(LOGTAG_MAIN, "======== STARTING MAIN LOOP =========");

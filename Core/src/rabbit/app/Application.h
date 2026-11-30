@@ -25,7 +25,7 @@ namespace RB
         class Scene;
     }
 
-    struct AppInfo
+    struct AppConfig
     {
         struct Window
         {
@@ -42,7 +42,9 @@ namespace RB
         };
 
         const char*     appName;
-        bool            useNetworking = false;
+        uint64_t        mainAllocatorPageSize   = k1MB;
+        uint64_t        renderAllocatorPageSize = k8MB;
+        bool            useNetworking           = false;
         List<Window>    windows;
 
         UnorderedMap<Graphics::RenderGraphType, Graphics::RenderGraphBuilder> renderGraphs;
@@ -51,7 +53,7 @@ namespace RB
     class Application : public Events::EventListener
     {
     public:
-        Application(AppInfo& info);
+        Application(AppConfig& config);
         virtual ~Application();
 
         bool Start(int argc, char** argv);
@@ -99,7 +101,7 @@ namespace RB
         void OnNewLayerPushed(ApplicationLayer* layer);
         bool OnEvent(Events::Event& event) override;
 
-        AppInfo*                    m_StartAppInfo;
+        AppConfig*                  m_StartConfigInfo;
 
         bool                        m_Initialized;
         bool                        m_ShouldStop;

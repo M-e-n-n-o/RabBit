@@ -114,11 +114,11 @@ namespace RB::Graphics
 
     }
 
-    void Renderer::Init()
+    void Renderer::Init(uint64_t allocator_page_size)
     {
         m_IsShutdown = false;
 
-        m_RenderAllocator = new FrameAllocator("Render Allocator", 3, k8MB);
+        m_RenderAllocator = new FrameAllocator("Render Allocator", 3, allocator_page_size);
 
         m_ShaderSystem = new ShaderSystem();
 
