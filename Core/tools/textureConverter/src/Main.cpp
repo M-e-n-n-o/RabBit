@@ -187,10 +187,15 @@ int main(int argc, char* argv[])
             channels = 4;
             LOG("Input texture does not have 3 or 4 channels, forcing it...");
         }
-        else if (target_format == kFormat_BC5 && channels != 2)
+        else if (target_format == kFormat_BC5)
         {
-            channels = 2;
-            LOG("Input texture does not have 2 channels, forcing it...");
+            // BC5 stores red and green. stb loads 2 channels as grey + alpha, so RGB(A) textures are loaded as RGBA instead
+            EXIT_ON_FAIL(channels >= 2, "BC5 needs an input texture with at least 2 channels");
+            if (channels >= 3)
+            {
+                channels = 4;
+                LOG("Input texture has 3 or 4 channels, loading it as RGBA and using red and green...");
+            }
         }
 
         // !!! NOTE: This loads a 8 bit per channel image (use stbi_load_16_from_memory or stbi_loadf_from_memory for 16 or 32 bit) !!!
@@ -266,9 +271,9 @@ int main(int argc, char* argv[])
         {
             const MipTexture& mip = mips[i];
 
-            // Before compression, pad to RGBA regardless of source channel count as squish does not correctly read from the input data less than 4 channels
-            // (even when passing the correct pitch)
-            std::vector<uint8_t> rgba_buffer(size_t(mip.width) * mip.height * 4, 0);
+            // Before compression, pad to RGBA regardless of source channel count as squish does not correctly read from the input data less than 4 channels (even when passing the correct pitch).
+            // Missing channels default to 255, a missing alpha has to be opaque or squish encodes every BC1 texel as transparent black
+            std::vector<uint8_t> rgba_buffer(size_t(mip.width) * mip.height * 4, 255);
             for (int y = 0; y < mip.height; y++)
             {
                 for (int x = 0; x < mip.width; x++)
@@ -342,13 +347,13 @@ int main(int argc, char* argv[])
     return 0;
 }
 
-MipTexture GenerateMip(const MipTexture& src, uint32_t channels, stbir_pixel_layout layout, 
+MipTexture GenerateMip(const MipTexture& src, int width, int height, uint32_t channels, stbir_pixel_layout layout,
     stbir_datatype data_type, stbir_edge edge, stbir_filter filter)
 {
     MipTexture dst;
 
-    dst.width = std::max(1, src.width / 2);
-    dst.height = std::max(1, src.height / 2);
+    dst.width = width;
+    dst.height = height;
 
     dst.size = dst.width * dst.height * channels;
     dst.data = new uint8_t[dst.size];
@@ -399,14 +404,18 @@ std::vector<MipTexture> GenerateMipChain(const MipTexture& base, uint32_t* in_ou
     if (normal_texture)
         filter = STBIR_FILTER_CUBICBSPLINE;
 
-    MipTexture current = base;
-    while ((current.width > 1 || current.height > 1) && result.size() < *in_out_mips)
+    MipTexture previous = base;
+    while ((previous.width > 1 || previous.height > 1) && result.size() < *in_out_mips)
     {
-        MipTexture next = GenerateMip(current, channels, layout, data_type, edge, filter);
-        result.push_back(next);
+        const int width  = std::max(1, previous.width / 2);
+        const int height = std::max(1, previous.height / 2);
 
-        if (!normal_texture)
-            current = next; // For normal maps always use the top mip to generate the entire chain to avoid normal errors getting accumulated
+        // For normal maps always use the top mip to generate the entire chain to avoid normal errors getting accumulated
+        const MipTexture& src = normal_texture ? base : previous;
+
+        MipTexture next = GenerateMip(src, width, height, channels, layout, data_type, edge, filter);
+        result.push_back(next);
+        previous = next;
     }
 
     *in_out_mips = result.size();

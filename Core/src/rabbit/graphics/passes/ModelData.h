@@ -163,13 +163,21 @@ namespace RB::Graphics
 
             Shader::ModelCB cb = {};
             cb.localToWorldMat    = model_entry.modelMatrix;
-            cb.hasNormalMap       = model_entry.normalTex != nullptr;
             cb.cutoutThreshold    = blending_enabled ? 0.0f : model_entry.cutoutThreshold;
             cb.transparencyFactor = blending_enabled ? model_entry.transparencyFactor : 1.0f;
             cb.diffuseColor       = model_entry.diffuseColor;
             cb.metallicness       = model_entry.metallicness;
             cb.roughness          = model_entry.roughness;
             cb.clearcoat          = model_entry.clearcoat;
+            cb.normalMapType      = Shader::NORMAL_MAP_TYPE_NONE;
+
+            if (model_entry.normalTex)
+            {
+                if (model_entry.normalTex->GetFormat() == RenderResourceFormat::BC5_UNORM)
+                    cb.normalMapType = Shader::NORMAL_MAP_TYPE_XY;
+                else
+                    cb.normalMapType = Shader::NORMAL_MAP_TYPE_XYZ;
+            }
 
             ri->SetConstantShaderData(cb_slot, &cb, sizeof(Shader::ModelCB));
 

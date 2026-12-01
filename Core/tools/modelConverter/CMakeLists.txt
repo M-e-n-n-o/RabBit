@@ -40,4 +40,6 @@ AddModelConverterLib(ModelConverterLib)
 add_executable(ModelConverter "${MC_DIR}/src/Main.cpp")
 target_include_directories(ModelConverter PRIVATE "${MC_DIR}/../utils")
 target_compile_definitions(ModelConverter PRIVATE RB_MODELCONVERTER_EXECUTABLE) # Main.cpp is only compiled in for the exe
+target_compile_definitions(ModelConverter PRIVATE RB_TEXTURECONVERTER_PATH="$<TARGET_FILE:TextureConverter>") # Used by -convertTextures
 target_link_libraries(ModelConverter PRIVATE ModelConverterLib)
+add_dependencies(ModelConverter TextureConverter)

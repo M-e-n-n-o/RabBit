@@ -116,6 +116,14 @@ public float LinearizeDepth(float depth)
 }
 
 // --------------------------------------------------------------
+// Decodes a normal map texel that only stores x and y (e.g. BC5)
+public float3 DecodeTangentNormalXY(float2 xy)
+{
+    return float3(xy, sqrt(saturate(1.0f - dot(xy, xy))));
+}
+
+// --------------------------------------------------------------
+// tangent_normal is expected in the [-1, 1] range
 public float3 TransformTangentToWorldNormal(float3 tangent_normal, float3 normal, float2 uv, float3 world_pos)
 {
     float3 posDx = ddx(world_pos);
@@ -128,7 +136,6 @@ public float3 TransformTangentToWorldNormal(float3 tangent_normal, float3 normal
     tangent = normalize(tangent - normal * dot(normal, tangent)); // Orthogonalize
     float3 bitangent = cross(normal, tangent);
 
-    float3 normal_mapped = tangent_normal * 2.0f - 1.0f;
     float3x3 TBN = float3x3(tangent, bitangent, normal);
-    return normalize(mul(normal_mapped, TBN));
+    return normalize(mul(tangent_normal, TBN));
 }

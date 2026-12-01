@@ -65,10 +65,15 @@ public ModelSurface SampleModelSurface(PI_ModelGeometry input, ModelTextures tex
     }
 
     surface.normal = normalize(input.normal);
-    if (g_ModelCB.hasNormalMap != 0)
+    if (g_ModelCB.normalMapType != NORMAL_MAP_TYPE_NONE)
     {
-        float3 normal_map = tex.normal.Sample(g_WrapAnisoSampler, input.uv);
-        surface.normal = TransformTangentToWorldNormal(normal_map, surface.normal, input.uv, input.worldPos);
+        float3 tangent_normal;
+        if (g_ModelCB.normalMapType == NORMAL_MAP_TYPE_XY)
+            tangent_normal = DecodeTangentNormalXY(tex.normal.Sample(g_WrapAnisoSampler, input.uv).xy * 2.0f - 1.0f);
+        else
+            tangent_normal = tex.normal.Sample(g_WrapAnisoSampler, input.uv) * 2.0f - 1.0f;
+
+        surface.normal = TransformTangentToWorldNormal(tangent_normal, surface.normal, input.uv, input.worldPos);
     }
 
     surface.metallicness = g_ModelCB.metallicness;

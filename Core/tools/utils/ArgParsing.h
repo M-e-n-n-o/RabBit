@@ -9,8 +9,7 @@
         {                                                                                           \
             if (std::strcmp(requested_arg, argv[i]) == 0)                                           \
             {                                                                                       \
-                EXIT_ON_FAIL(i + 1 < argc, "Not enough command line arguments specified");          \
-                return argv[i + 1];                                                                 \
+                return i + 1 < argc ? argv[i + 1] : nullptr;                                        \
             }                                                                                       \
         }                                                                                           \
         return nullptr;                                                                             \

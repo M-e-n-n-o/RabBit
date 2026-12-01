@@ -103,7 +103,7 @@ namespace Editor
     void ViewerLayer::SetupModel(Scene* scene)
     {
         std::filesystem::path file_path(m_FileName);
-        m_Model = SceneUtils::SpawnModel(scene, file_path.filename().string().c_str(), false);
+        m_Model = SceneUtils::SpawnModel(scene, file_path.filename().string().c_str());
 
         Math::Float3 model_bounds(0);
         for (const auto& submesh : m_Model.meshes)

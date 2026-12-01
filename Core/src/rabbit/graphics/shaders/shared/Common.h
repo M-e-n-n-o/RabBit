@@ -55,10 +55,14 @@ PB struct DirectionalLight
     PB float  pad1;
 };
 
+PB static const uint NORMAL_MAP_TYPE_NONE = 0;
+PB static const uint NORMAL_MAP_TYPE_XYZ  = 1; // All 3 components stored
+PB static const uint NORMAL_MAP_TYPE_XY   = 2; // 2 channel texture, z is rebuilt
+
 PB struct ModelCB
 {
     PB float4x4 localToWorldMat;    // View matrix
-    PB uint     hasNormalMap;
+    PB uint     normalMapType;      // NORMAL_MAP_TYPE_*
     PB float    cutoutThreshold;
     PB float    transparencyFactor;
     PB float    metallicness;
