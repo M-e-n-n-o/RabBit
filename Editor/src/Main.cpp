@@ -149,7 +149,8 @@ RB::Application* RB::CreateApplication(int argc, char** argv)
     RB::Application* app = new EditorApp(app_config, file_name, viewer_mode);
 
 #ifdef RB_ENABLE_LOGS
-    RB::Utils::Debug::Logger::SetCustomOutput(CustomLogging);
+    if (file_name.empty())
+        RB::Utils::Debug::Logger::SetCustomOutput(CustomLogging);
 #endif
 
     return app;
