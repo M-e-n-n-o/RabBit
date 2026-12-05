@@ -318,6 +318,12 @@ namespace RB::Entity
                 track_list->Bind(ctx);
         }
 
+        void Stop()
+        {
+            m_CurrentAnimation = nullptr;
+            m_Time = 0.0f;
+        }
+
         void OnUpdate(float delta) override
         {
             if (!m_CurrentAnimation)

@@ -5,6 +5,7 @@
 
 #include "panels/ViewportPanel.h"
 #include "panels/MaterialPropertyPanel.h"
+#include "panels/AnimSelectPanel.h"
 #include "engine/EngineEditorWindow.h"
 
 #include <RabBit.h>

@@ -114,6 +114,21 @@ namespace Editor
             model_bounds.z = Math::Max(model_bounds.z, aabb.max.z);
         }
         m_OrbitDistance = Math::Max(model_bounds.x, Math::Max(model_bounds.y, model_bounds.z)) * 4.0f;
+
+        if (m_Model.animator)
+        {
+            m_Window->AddPanel<AnimSelectPanel>(ImGuiWindowFlags_None, m_Model.animator, m_Model.animations, m_Model.nodeObjects);
+
+            // Viewport on the left, animation list on the right
+            m_Window->SetCustomDockLayout([](ImGuiID dock_space_id)
+                {
+                    ImGuiID viewport_id = dock_space_id;
+                    ImGuiID animations_id = ImGui::DockBuilderSplitNode(viewport_id, ImGuiDir_Right, 0.25f, nullptr, &viewport_id);
+
+                    ImGui::DockBuilderDockWindow("Viewport", viewport_id);
+                    ImGui::DockBuilderDockWindow("Animations", animations_id);
+                });
+        }
     }
 
     void ViewerLayer::SetupMaterial(Scene* scene)
