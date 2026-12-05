@@ -60,9 +60,9 @@ namespace RB::Graphics::D3D12
         void SetConstantShaderData(uint32_t slot, const void* data, uint32_t data_size) override;
         void ClearConstantShaderData() override;
 
-        void SetVertexShader(uint32_t shader_index) override;
-        void SetPixelShader(uint32_t shader_index) override;
-        void SetComputeShader(uint32_t shader_index) override;
+        void SetVertexShader(int32_t shader_index) override;
+        void SetPixelShader(int32_t shader_index) override;
+        void SetComputeShader(int32_t shader_index) override;
 
         void Clear(RenderResource* resource, const Math::Float4& color) override;
 

@@ -67,7 +67,7 @@ namespace RB::Graphics
 
     RenderPassEntry* ForwardPass::SubmitEntry(ViewContext* view_context, const Scene* const scene, FrameAllocator* allocator)
     {
-        uint8_t composition_modes = CompositionModeBit(CompositionMode::Opaque) | CompositionModeBit(CompositionMode::Blended);
+        uint8_t composition_modes = CompositionModeBit(CompositionMode::Opaque) | CompositionModeBit(CompositionMode::Cutout) | CompositionModeBit(CompositionMode::Blended);
         if (m_Settings.transparentOnly)
             composition_modes = CompositionModeBit(CompositionMode::Blended);
 

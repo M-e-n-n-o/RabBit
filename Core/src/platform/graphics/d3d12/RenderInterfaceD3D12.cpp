@@ -394,22 +394,37 @@ namespace RB::Graphics::D3D12
         memset(m_RenderState.cbvAddresses, 0, _countof(m_RenderState.cbvAddresses) * sizeof(D3D12_GPU_VIRTUAL_ADDRESS));
     }
 
-    void RenderInterfaceD3D12::SetVertexShader(uint32_t shader_index)
+    void RenderInterfaceD3D12::SetVertexShader(int32_t shader_index)
     {
+        if (shader_index == m_RenderState.vsShader)
+        {
+            return;
+        }
+
         m_RenderState.vsShader = shader_index;
         m_RenderState.psoDirty = true;
         m_RenderState.rootSignatureDirty = true;
     }
 
-    void RenderInterfaceD3D12::SetPixelShader(uint32_t shader_index)
+    void RenderInterfaceD3D12::SetPixelShader(int32_t shader_index)
     {
+        if (shader_index == m_RenderState.psShader)
+        {
+            return;
+        }
+
         m_RenderState.psShader = shader_index;
         m_RenderState.psoDirty = true;
         m_RenderState.rootSignatureDirty = true;
     }
 
-    void RenderInterfaceD3D12::SetComputeShader(uint32_t shader_index)
+    void RenderInterfaceD3D12::SetComputeShader(int32_t shader_index)
     {
+        if (shader_index == m_RenderState.csShader)
+        {
+            return;
+        }
+
         m_RenderState.csShader = shader_index;
         m_RenderState.psoDirty = true;
         m_RenderState.rootSignatureDirty = true;

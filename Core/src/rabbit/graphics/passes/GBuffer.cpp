@@ -73,7 +73,8 @@ namespace RB::Graphics
 
     RenderPassEntry* GBufferPass::SubmitEntry(ViewContext* view_context, const Scene* const scene, FrameAllocator* allocator)
     {
-        auto entries = GatherModelEntries(view_context, kViewerListPerspective_Camera, CompositionModeBit(CompositionMode::Opaque), allocator);
+        uint8_t composition_modes = CompositionModeBit(CompositionMode::Opaque) | CompositionModeBit(CompositionMode::Cutout);
+        auto entries = GatherModelEntries(view_context, kViewerListPerspective_Camera, composition_modes, allocator);
 
         if (entries.empty())
         {

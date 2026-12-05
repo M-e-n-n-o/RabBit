@@ -22,8 +22,11 @@ namespace RB::Graphics
         {
             uint32_t             frustumMask;
             Shared<VertexBuffer> vb;
+            Shared<VertexBuffer> vb_secondary;
             Shared<IndexBuffer>  ib;
+            Shared<Texture2D>    albedoTex;
             Math::Float4x4       modelMatrix;
+            float                cutoutThreshold;
         };
 
         ModelEntry* modelEntries;
@@ -107,6 +110,7 @@ namespace RB::Graphics
             Material* mat;
             Mesh::VertexPack vp;
             Shared<VertexBuffer> prim = nullptr;
+            Shared<VertexBuffer> sec = nullptr;
             if (viewable_entry.type == ViewableEntryType::Mesh)
             {
                 const auto* mesh_renderable = (MeshRenderable*)renderable;
@@ -114,6 +118,7 @@ namespace RB::Graphics
                 mat = mesh_renderable->GetMaterial();
                 vp = mesh->GetVertexPack();
                 prim = vp.primaryBuffer;
+                sec = vp.secondaryBuffer;
             }
             else
             {
@@ -121,10 +126,13 @@ namespace RB::Graphics
                 const auto* mesh = mesh_renderable->GetMesh();
                 mat = mesh_renderable->GetMaterial();
                 vp = mesh->GetVertexPack();
-                prim = view_context->scheduledSkinning ? mesh_renderable->GetSkinnedPrimaryBuffer() : vp.primaryBuffer;;
+                prim = view_context->scheduledSkinning ? mesh_renderable->GetSkinnedPrimaryBuffer() : vp.primaryBuffer;
+                sec = view_context->scheduledSkinning ? mesh_renderable->GetSkinnedSecondaryBuffer() : vp.secondaryBuffer;
             }
 
-            if (mat->GetCompositionMode() == CompositionMode::Blended)
+            CompositionMode comp_mode = mat->GetCompositionMode();
+
+            if (comp_mode == CompositionMode::Blended)
             {
                 // Shadows for blended objects is currently not supported
                 continue;
@@ -136,14 +144,25 @@ namespace RB::Graphics
                 continue;
             }
 
+            const Shared<Texture2D>& albedo = mat->GetAlbedoTexture();
+            const bool cutout = comp_mode == CompositionMode::Cutout && albedo;
+
+            if (cutout && ((sec && !sec->ContentsReady()) || !albedo->ContentsReady()))
+            {
+                continue;
+            }
+
             const Transform* transform = renderable->GetGameObject()->GetComponent<Transform>();
             const Math::Float4x4 model_mat = transform->GetLocalToWorldMatrix();
 
             CascadedShadowEntry::ModelEntry entry = {};
             entry.frustumMask       = viewable_entry.extraInfo;
             entry.vb                = prim;
+            entry.vb_secondary      = sec;
             entry.ib                = vp.indexBuffer;
             entry.modelMatrix       = model_mat;
+            entry.albedoTex         = cutout ? albedo : nullptr;
+            entry.cutoutThreshold   = cutout ? mat->GetCutoutThreshold() : -1.0f;
             entries[total_entries]  = entry;
             total_entries++;
         }
@@ -164,9 +183,6 @@ namespace RB::Graphics
 
     void CascadedShadowPass::Render(RenderPassInput& in)
     {
-        // Not using a pixel shader
-        in.ri->SetVertexShader(Shader::VS_Simple3D);
-
         in.ri->SetBlendMode(BlendMode::None);
         in.ri->SetCullMode(CullMode::Back); // should this be front? (breaks on some meshes)
         in.ri->SetDepthMode(DepthMode::PassCloser, true, false);
@@ -194,7 +210,29 @@ namespace RB::Graphics
                     continue;
                 }
 
-                in.ri->SetVertexBuffer(model_entry.vb.get());
+                if (model_entry.cutoutThreshold > 0.0f)
+                {
+                    in.ri->SetVertexShader(Shader::VS_SimpleTex3D);
+                    in.ri->SetPixelShader(Shader::PS_SimpleAlphaCompare);
+
+                    in.ri->SetConstantShaderData(Shader::kSimpleGlobals_CustomFloat, &model_entry.cutoutThreshold, sizeof(model_entry.cutoutThreshold));
+
+                    in.ri->SetShaderResourceInput(Shader::kPsSimpleAlphaCompare_Tex, model_entry.albedoTex.get());
+
+                    RenderResource* vbos[2] = { model_entry.vb.get(), model_entry.vb_secondary.get() };
+                    in.ri->SetVertexBuffers(vbos, model_entry.vb_secondary ? 2 : 1);
+                }
+                else
+                {
+                    // No need to use a pixel shader
+                    in.ri->SetVertexShader(Shader::VS_Simple3D);
+                    in.ri->SetPixelShader(NullShader);
+
+                    // Drop the texture handle of a previous cutout draw
+                    in.ri->ClearResourceInputs();
+
+                    in.ri->SetVertexBuffer(model_entry.vb.get());
+                }
 
                 if (model_entry.ib)
                 {

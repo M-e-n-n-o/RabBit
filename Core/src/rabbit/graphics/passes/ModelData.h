@@ -136,15 +136,21 @@ namespace RB::Graphics
         {
             ModelEntryData& model_entry = entries[i];
 
-            bool blending_enabled = false;
+            float cutout_threshold = 0.0f;
+            float transparency_factor = 1.0f;
             if (model_entry.compositionMode == Entity::CompositionMode::Blended)
             {
-                blending_enabled = true;
+                transparency_factor = model_entry.transparencyFactor;
                 ri->SetBlendMode(BlendMode::SrcAlphaLerp);
                 ri->SetDepthMode(DepthMode::PassCloser, false, reversed_depth);
             }
             else
             {
+                if (model_entry.compositionMode == Entity::CompositionMode::Cutout)
+                {
+                    cutout_threshold = model_entry.cutoutThreshold;
+                }
+
                 ri->SetBlendMode(BlendMode::None);
                 ri->SetDepthMode(DepthMode::PassCloser, true, reversed_depth);
             }
@@ -163,8 +169,8 @@ namespace RB::Graphics
 
             Shader::ModelCB cb = {};
             cb.localToWorldMat    = model_entry.modelMatrix;
-            cb.cutoutThreshold    = blending_enabled ? 0.0f : model_entry.cutoutThreshold;
-            cb.transparencyFactor = blending_enabled ? model_entry.transparencyFactor : 1.0f;
+            cb.cutoutThreshold    = cutout_threshold;
+            cb.transparencyFactor = transparency_factor;
             cb.diffuseColor       = model_entry.diffuseColor;
             cb.metallicness       = model_entry.metallicness;
             cb.roughness          = model_entry.roughness;

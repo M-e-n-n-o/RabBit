@@ -51,6 +51,7 @@ namespace RB::Entity
     enum class CompositionMode
     {
         Opaque,
+        Cutout,
         Blended,
     };
 

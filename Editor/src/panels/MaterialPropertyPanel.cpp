@@ -45,7 +45,7 @@ namespace Editor
         bool changed = false;
 
         // Blend mode
-        const char* blend_modes[] = { "Opaque", "Blended" };
+        const char* blend_modes[] = { "Opaque", "Cutout", "Blended" };
         int blend_mode = (int)m_LoadedMaterial.blendMode;
         if (ImGui::Combo("Blend mode", &blend_mode, blend_modes, IM_ARRAYSIZE(blend_modes)))
         {
@@ -135,6 +135,7 @@ namespace Editor
         switch (m_LoadedMaterial.blendMode)
         {
         case LoadedMaterial::BlendMode::Blended: m_Material->SetCompositionMode(CompositionMode::Blended); break;
+        case LoadedMaterial::BlendMode::Cutout:  m_Material->SetCompositionMode(CompositionMode::Cutout); break;
         case LoadedMaterial::BlendMode::Opaque:
         default:                                 m_Material->SetCompositionMode(CompositionMode::Opaque); break;
         }

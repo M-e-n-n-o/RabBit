@@ -136,6 +136,7 @@ static const char* ToString(LoadedMaterial::BlendMode mode)
     switch (mode)
     {
     case LoadedMaterial::BlendMode::Opaque:  return "opaque";
+    case LoadedMaterial::BlendMode::Cutout:  return "cutout";
     case LoadedMaterial::BlendMode::Blended: return "blended";
     }
     return "unknown";

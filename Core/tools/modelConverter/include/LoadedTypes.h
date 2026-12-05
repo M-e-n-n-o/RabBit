@@ -107,6 +107,7 @@ namespace RB::ModelConverter
         enum class BlendMode : uint8_t
         {
             Opaque,
+            Cutout,
             Blended
         };
 

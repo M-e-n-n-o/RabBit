@@ -348,6 +348,7 @@ namespace RB::ModelConverter
         switch (material.blendMode)
         {
         case LoadedMaterial::BlendMode::Opaque:
+        case LoadedMaterial::BlendMode::Cutout:
         case LoadedMaterial::BlendMode::Blended:
             break;
         default:

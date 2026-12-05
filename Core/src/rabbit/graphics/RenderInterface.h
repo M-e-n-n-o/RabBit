@@ -43,6 +43,8 @@ namespace RB::Graphics
         PassCloser,
     };
 
+    static const int32_t NullShader = -1;
+
     class GpuGuard
     {
     public:
@@ -72,9 +74,9 @@ namespace RB::Graphics
         // Flushes all possible pending things, also resource barriers
         virtual void FlushAllPending() = 0;
 
-        virtual void SetVertexShader(uint32_t shader_index) = 0;
-        virtual void SetPixelShader(uint32_t shader_index) = 0;
-        virtual void SetComputeShader(uint32_t shader_index) = 0;
+        virtual void SetVertexShader(int32_t shader_index) = 0;
+        virtual void SetPixelShader(int32_t shader_index) = 0;
+        virtual void SetComputeShader(int32_t shader_index) = 0;
 
         virtual void SetIndexBuffer(RenderResource* index_resource) = 0;
         virtual void SetVertexBuffer(RenderResource* vertex_resource, uint32_t slot = 0) = 0;

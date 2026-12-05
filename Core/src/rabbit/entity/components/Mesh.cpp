@@ -105,6 +105,7 @@ namespace RB::Entity
         switch (loaded_mat->blendMode)
         {
         case LoadedMaterial::BlendMode::Opaque:     m_CompositionMode = CompositionMode::Opaque; break;
+        case LoadedMaterial::BlendMode::Cutout:     m_CompositionMode = CompositionMode::Cutout; break;
         case LoadedMaterial::BlendMode::Blended:    m_CompositionMode = CompositionMode::Blended; break;
         default:
             RB_LOG_WARN(LOGTAG_ENTITY, "Composition mode not recognized");
